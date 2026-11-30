@@ -1,0 +1,65 @@
+/* ================= Scroll animations =================
+   .reveal           – element fades up when scrolled into view
+   .reveal-left      – add with .reveal to slide in from the left
+   .reveal-zoom      – add with .reveal to scale in
+   .reveal-stagger   – its children fade up one after another
+   Hidden states only apply once JS has added .reveal-ready to <html>. */
+
+@keyframes revealUp {
+  from { opacity: 0; transform: translateY(32px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes revealLeft {
+  from { opacity: 0; transform: translateX(-48px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes revealZoom {
+  from { opacity: 0; transform: scale(0.94); }
+  to   { opacity: 1; transform: none; }
+}
+
+.reveal-ready .reveal:not(.is-visible),
+.reveal-ready .reveal-stagger:not(.is-visible) > * {
+  opacity: 0;
+}
+
+.reveal.is-visible {
+  animation: revealUp 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.reveal.reveal-left.is-visible { animation-name: revealLeft; }
+.reveal.reveal-zoom.is-visible { animation-name: revealZoom; }
+
+.reveal-stagger.is-visible > * {
+  animation: revealUp 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.reveal-stagger.is-visible > :nth-child(2) { animation-delay: 0.08s; }
+.reveal-stagger.is-visible > :nth-child(3) { animation-delay: 0.16s; }
+.reveal-stagger.is-visible > :nth-child(4) { animation-delay: 0.24s; }
+.reveal-stagger.is-visible > :nth-child(5) { animation-delay: 0.32s; }
+.reveal-stagger.is-visible > :nth-child(6) { animation-delay: 0.40s; }
+.reveal-stagger.is-visible > :nth-child(7) { animation-delay: 0.48s; }
+.reveal-stagger.is-visible > :nth-child(n + 8) { animation-delay: 0.56s; }
+
+/* Hero text animates in on page load */
+.hero-content > * {
+  animation: revealUp 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-content > :nth-child(2) { animation-delay: 0.12s; }
+.hero-content > :nth-child(3) { animation-delay: 0.24s; }
+.hero-content > :nth-child(4) { animation-delay: 0.36s; }
+.hero-label { animation: revealUp 0.9s 0.5s both; }
+
+/* Header gains a shadow once the page is scrolled */
+.site-header { transition: box-shadow 0.3s; }
+.site-header.scrolled { box-shadow: 0 4px 18px rgba(0, 0, 0, 0.07); }
+
+/* Respect the visitor's "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-stagger > *,
+  .hero-content > *,
+  .hero-label {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}

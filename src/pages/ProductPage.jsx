@@ -1,0 +1,278 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import ProductCard from '../components/ProductCard'
+import StarRating from '../components/StarRating'
+import { useCart } from '../context/CartContext'
+import { averageRating, formatPrice, getCategory, getProduct, similarProducts } from '../data/products'
+import './ProductPage.css'
+
+// Reviews written by visitors are kept in the browser until a backend exists.
+const reviewKey = (slug) => 'lb-reviews-' + slug
+function loadUserReviews(slug) {
+  try {
+    return JSON.parse(localStorage.getItem(reviewKey(slug))) || []
+  } catch {
+    return []
+  }
+}
+
+export default function ProductPage() {
+  const { slug } = useParams()
+  const product = getProduct(slug)
+
+  if (!product) {
+    return (
+      <div className="not-found">
+        <h2>Product not found</h2>
+        <Link to="/shop" className="btn-dark">BACK TO SHOP</Link>
+      </div>
+    )
+  }
+  // key resets all local state (selected image, variant, qty…) when switching products
+  return <ProductView key={product.slug} product={product} />
+}
+
+function ProductView({ product }) {
+  const { addItem } = useCart()
+  const [imgIdx, setImgIdx] = useState(0)
+  const [variant, setVariant] = useState(product.variant ? product.variant.options[0] : null)
+  const [qty, setQty] = useState(1)
+  const [tab, setTab] = useState('description')
+  const [userReviews, setUserReviews] = useState(() => loadUserReviews(product.slug))
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(reviewKey(product.slug), JSON.stringify(userReviews))
+    } catch {
+      /* storage unavailable */
+    }
+  }, [userReviews, product.slug])
+
+  const reviews = useMemo(() => [...userReviews, ...product.reviews], [userReviews, product.reviews])
+  const rating = averageRating(reviews)
+  const off = Math.round((1 - product.price / product.mrp) * 100)
+  const category = getCategory(product.category)
+  const similar = similarProducts(product, 4)
+
+  function scrollToReviews() {
+    document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  return (
+    <div className="pdp">
+      <nav className="breadcrumb">
+        <Link to="/">Home</Link> / <Link to={`/collections/${category.slug}`}>{category.name}</Link> / <span>{product.name}</span>
+      </nav>
+
+      {/* ---------- Main product block ---------- */}
+      <section className="pdp-main reveal-stagger">
+        <div className="pdp-gallery">
+          <div className="pdp-image">
+            {off > 0 && <span className="pcard-off">-{off}%</span>}
+            <img src={product.images[imgIdx]} alt={product.name} />
+          </div>
+          <div className="pdp-thumbs">
+            {product.images.map((src, i) => (
+              <button key={i} className={i === imgIdx ? 'active' : ''} onClick={() => setImgIdx(i)} aria-label={`Image ${i + 1}`}>
+                <img src={src} alt="" />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="pdp-info">
+          <p className="pcard-brand">{product.brand} · {product.type}</p>
+          <h1>{product.name}</h1>
+
+          <button className="pdp-rating" onClick={scrollToReviews}>
+            {reviews.length ? (
+              <>
+                <StarRating value={rating} size={15} />
+                <span>{rating.toFixed(1)} ({reviews.length} review{reviews.length > 1 ? 's' : ''})</span>
+              </>
+            ) : (
+              <span>Be the first to review</span>
+            )}
+          </button>
+
+          <div className="pdp-price">
+            <strong>{formatPrice(product.price)}</strong>
+            {off > 0 && (
+              <>
+                <s>{formatPrice(product.mrp)}</s>
+                <span className="save">SAVE {formatPrice(product.mrp - product.price)}</span>
+              </>
+            )}
+          </div>
+          <p className="muted small">Inclusive of all taxes. No-cost EMI available.</p>
+
+          {product.variant && (
+            <div className="pdp-variant">
+              <p><strong>{product.variant.label}:</strong> {variant}</p>
+              <div className="variant-options">
+                {product.variant.options.map((o) => (
+                  <button key={o} className={o === variant ? 'active' : ''} onClick={() => setVariant(o)}>{o}</button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="pdp-buy">
+            <div className="qty">
+              <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease">−</button>
+              <span>{qty}</span>
+              <button onClick={() => setQty((q) => q + 1)} aria-label="Increase">+</button>
+            </div>
+            <button className="btn-dark grow" onClick={() => addItem(product, variant, qty)}>ADD TO CART</button>
+          </div>
+          <button className="btn-outline full" onClick={() => addItem(product, variant, qty)}>BUY IT NOW</button>
+
+          <ul className="pdp-perks">
+            <li>🚚 Free shipping on orders above ₹1,499</li>
+            <li>↩ 30-day easy returns</li>
+            <li>✔ 100% genuine, brand warranty</li>
+          </ul>
+
+          <ul className="pdp-features">
+            {product.features.map((f) => <li key={f}>{f}</li>)}
+          </ul>
+        </div>
+      </section>
+
+      {/* ---------- Description / Specs tabs ---------- */}
+      <section className="pdp-tabs reveal">
+        <div className="tab-bar">
+          <button className={tab === 'description' ? 'active' : ''} onClick={() => setTab('description')}>DESCRIPTION</button>
+          <button className={tab === 'specs' ? 'active' : ''} onClick={() => setTab('specs')}>SPECIFICATIONS</button>
+          <button className={tab === 'shipping' ? 'active' : ''} onClick={() => setTab('shipping')}>SHIPPING & RETURNS</button>
+        </div>
+        <div className="tab-panel">
+          {tab === 'description' && <p>{product.description}</p>}
+          {tab === 'specs' && (
+            <table className="spec-table">
+              <tbody>
+                {Object.entries(product.specs).map(([k, v]) => (
+                  <tr key={k}><th>{k}</th><td>{v}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {tab === 'shipping' && (
+            <p>Orders ship within 1–2 business days. Bicycles are shipped 85% assembled with tools and instructions. Returns are accepted within 30 days in original condition.</p>
+          )}
+        </div>
+      </section>
+
+      {/* ---------- Reviews ---------- */}
+      <Reviews reviews={reviews} rating={rating} onAdd={(r) => setUserReviews((prev) => [r, ...prev])} />
+
+      {/* ---------- More like this ---------- */}
+      {similar.length > 0 && (
+        <section className="prow prow-blend">
+          <div className="prow-head reveal">
+            <div>
+              <p className="eyebrow-dark">MORE LIKE THIS</p>
+              <h2>YOU MAY ALSO LIKE</h2>
+            </div>
+            <Link to={`/collections/${product.category}`} className="view-all">VIEW ALL {category.name.toUpperCase()} →</Link>
+          </div>
+          <div className="prow-track reveal-stagger">
+            {similar.map((p) => <ProductCard key={p.id} product={p} variant="blend" />)}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function Reviews({ reviews, rating, onAdd }) {
+  const [showForm, setShowForm] = useState(false)
+  const [filter, setFilter] = useState(0)
+  const [form, setForm] = useState({ name: '', rating: 5, title: '', text: '' })
+
+  const counts = [5, 4, 3, 2, 1].map((s) => ({ s, n: reviews.filter((r) => r.rating === s).length }))
+  const visible = filter ? reviews.filter((r) => r.rating === filter) : reviews
+
+  function submit(e) {
+    e.preventDefault()
+    onAdd({ ...form, rating: Number(form.rating), date: new Date().toISOString().slice(0, 10), verified: false })
+    setForm({ name: '', rating: 5, title: '', text: '' })
+    setShowForm(false)
+    setFilter(0)
+  }
+
+  return (
+    <section className="reviews" id="reviews">
+      <h2 className="reveal">CUSTOMER REVIEWS</h2>
+
+      <div className="reviews-summary reveal reveal-zoom">
+        <div className="reviews-score">
+          <strong>{reviews.length ? rating.toFixed(1) : '–'}</strong>
+          <StarRating value={rating} size={18} />
+          <span className="muted small">Based on {reviews.length} review{reviews.length === 1 ? '' : 's'}</span>
+        </div>
+
+        <div className="reviews-bars">
+          {counts.map(({ s, n }) => (
+            <button key={s} className={'bar-row' + (filter === s ? ' active' : '')} onClick={() => setFilter(filter === s ? 0 : s)} disabled={!n}>
+              <span>{s} ★</span>
+              <span className="bar"><span style={{ width: reviews.length ? (n / reviews.length) * 100 + '%' : 0 }} /></span>
+              <span>{n}</span>
+            </button>
+          ))}
+        </div>
+
+        <button className="btn-dark" onClick={() => setShowForm((v) => !v)}>
+          {showForm ? 'CANCEL' : 'WRITE A REVIEW'}
+        </button>
+      </div>
+
+      {showForm && (
+        <form className="review-form" onSubmit={submit}>
+          <div className="form-row">
+            <label>Your name
+              <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            </label>
+            <label>Rating
+              <select value={form.rating} onChange={(e) => setForm({ ...form, rating: e.target.value })}>
+                {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{'★'.repeat(n)} ({n})</option>)}
+              </select>
+            </label>
+          </div>
+          <label>Review title
+            <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+          </label>
+          <label>Your review
+            <textarea required rows={4} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} />
+          </label>
+          <button className="btn-dark">SUBMIT REVIEW</button>
+        </form>
+      )}
+
+      {filter > 0 && (
+        <p className="muted small filter-note">
+          Showing {filter}-star reviews · <button className="link-btn" onClick={() => setFilter(0)}>Show all</button>
+        </p>
+      )}
+
+      <div className="review-list reveal-stagger">
+        {reviews.length === 0 && <p className="muted">No reviews yet. Be the first to share your experience!</p>}
+        {visible.map((r, i) => (
+          <article className="review" key={r.name + r.date + i}>
+            <div className="review-head">
+              <div className="avatar">{r.name.charAt(0).toUpperCase()}</div>
+              <div>
+                <strong>{r.name}</strong>
+                {r.verified && <span className="verified">✔ Verified Buyer</span>}
+                <p className="muted small">{new Date(r.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+              </div>
+            </div>
+            <StarRating value={r.rating} size={13} />
+            <h4>{r.title}</h4>
+            <p>{r.text}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}

@@ -1,0 +1,201 @@
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useCart } from '../context/CartContext'
+import { CATEGORIES, formatPrice } from '../data/products'
+import useScrollReveal from '../hooks/useScrollReveal'
+
+const TRUST = [
+  'FREE SHIPPING ON ORDERS ABOVE ₹1,499',
+  '30-DAY EASY RETURNS',
+  'NO-COST EMI AVAILABLE',
+  'EXPERT FITTING SUPPORT',
+]
+
+function AnnouncementBar() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setI((n) => (n + 1) % TRUST.length), 3500)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <div className="announcement">
+      <span className="announce-mobile">{TRUST[i]}</span>
+      <span className="announce-desktop">{TRUST.join('   •   ')}</span>
+    </div>
+  )
+}
+
+function Header() {
+  const { count, setOpen } = useCart()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const [scrolled, setScrolled] = useState(false)
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  // Close the mobile menu and search when the route changes.
+  const [lastPath, setLastPath] = useState(location.pathname)
+  if (lastPath !== location.pathname) {
+    setLastPath(location.pathname)
+    setMenuOpen(false)
+    setSearchOpen(false)
+  }
+
+  function submitSearch(e) {
+    e.preventDefault()
+    navigate(`/shop?q=${encodeURIComponent(q)}`)
+  }
+
+  return (
+    <header className={'site-header' + (scrolled ? ' scrolled' : '')}>
+      <div className="navbar">
+        <button className="icon-btn menu-toggle" aria-label="Menu" onClick={() => setMenuOpen((v) => !v)}>☰</button>
+
+        <Link to="/" className="logo">
+          LAZY<span>BIKERS</span>
+          <small>INDIA</small>
+        </Link>
+
+        <nav className={menuOpen ? 'open' : ''}>
+          <NavLink to="/" end>Home</NavLink>
+          {CATEGORIES.map((c) => (
+            <NavLink key={c.slug} to={`/collections/${c.slug}`}>{c.name}</NavLink>
+          ))}
+          <NavLink to="/shop" end>Shop All</NavLink>
+          <NavLink to="/collections/sale" className="nav-sale">Sale</NavLink>
+        </nav>
+
+        <div className="nav-actions">
+          <button className="icon-btn" aria-label="Search" onClick={() => setSearchOpen((v) => !v)}>⌕</button>
+          <button className="icon-btn cart-btn" aria-label="Shopping cart" onClick={() => setOpen(true)}>
+            🛒{count > 0 && <span className="cart-badge">{count}</span>}
+          </button>
+        </div>
+      </div>
+
+      {searchOpen && (
+        <form className="search-bar" onSubmit={submitSearch}>
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search bikes, parts, accessories…" />
+          <button type="submit">SEARCH</button>
+        </form>
+      )}
+    </header>
+  )
+}
+
+function CartDrawer() {
+  const { items, subtotal, updateQty, open, setOpen } = useCart()
+  const FREE_SHIP = 1499
+  return (
+    <>
+      <div className={'drawer-overlay' + (open ? ' show' : '')} onClick={() => setOpen(false)} />
+      <aside className={'cart-drawer' + (open ? ' open' : '')} aria-hidden={!open}>
+        <div className="drawer-head">
+          <h3>YOUR CART</h3>
+          <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close cart">✕</button>
+        </div>
+
+        {items.length > 0 && (
+          <p className="ship-note">
+            {subtotal >= FREE_SHIP
+              ? 'You have unlocked FREE shipping!'
+              : `Add ${formatPrice(FREE_SHIP - subtotal)} more for FREE shipping`}
+          </p>
+        )}
+
+        <div className="drawer-items">
+          {items.length === 0 && <p className="muted center">Your cart is currently empty.</p>}
+          {items.map((i) => (
+            <div className="drawer-item" key={i.key}>
+              <img src={i.image} alt={i.name} />
+              <div>
+                <Link to={`/product/${i.slug}`} onClick={() => setOpen(false)}>{i.name}</Link>
+                {i.variant && <p className="muted small">{i.variant}</p>}
+                <p className="small"><strong>{formatPrice(i.price)}</strong></p>
+                <div className="qty small-qty">
+                  <button onClick={() => updateQty(i.key, i.qty - 1)}>−</button>
+                  <span>{i.qty}</span>
+                  <button onClick={() => updateQty(i.key, i.qty + 1)}>+</button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="drawer-foot">
+          <div className="subtotal"><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
+          <p className="muted small">Shipping and discount codes calculated at checkout.</p>
+          <button className="btn-dark full" disabled={!items.length}>PROCEED TO CHECKOUT</button>
+        </div>
+      </aside>
+    </>
+  )
+}
+
+function Footer() {
+  return (
+    <footer className="footer">
+      <div className="footer-grid reveal-stagger">
+        <div className="footer-about">
+          <h2>LAZY<span>BIKERS</span></h2>
+          <p>INDIA</p>
+          <span>Your destination for bicycles, cycling components and accessories.</span>
+        </div>
+
+        <div>
+          <h3>SHOP</h3>
+          {CATEGORIES.map((c) => (
+            <Link key={c.slug} to={`/collections/${c.slug}`}>{c.name}</Link>
+          ))}
+          <Link to="/collections/sale">Sale</Link>
+        </div>
+
+        <div>
+          <h3>HELP</h3>
+          <a href="#">Track Order</a>
+          <a href="#">Returns & Exchanges</a>
+          <a href="#">Shipping Policy</a>
+          <a href="#">Privacy Policy</a>
+          <a href="#">Terms & Conditions</a>
+        </div>
+
+        <div>
+          <h3>CONTACT</h3>
+          <p>Lazy Bikers India</p>
+          <p>India</p>
+          <a href="mailto:info@lazybikersindia.com">Email Us</a>
+        </div>
+      </div>
+
+      <div className="footer-bottom">© 2026 Lazy Bikers India. All Rights Reserved.</div>
+    </footer>
+  )
+}
+
+export default function Layout() {
+  const { pathname } = useLocation()
+  useScrollReveal()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return (
+    <div className="website">
+      <AnnouncementBar />
+      <Header />
+      <main>
+        <Outlet />
+      </main>
+      <Footer />
+      <CartDrawer />
+    </div>
+  )
+}
