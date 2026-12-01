@@ -45,9 +45,9 @@ export default function ProductCard({ product, variant }) {
         </div>
 
         {product.variant ? (
-          <Link to={`/product/${product.slug}`} className="pcard-btn">CHOOSE OPTIONS</Link>
+          <Link to={`/product/${product.slug}`} className="pcard-btn">Choose options</Link>
         ) : (
-          <button className="pcard-btn" onClick={() => addItem(product)}>ADD TO CART</button>
+          <button className="pcard-btn" onClick={() => addItem(product)}>Add to cart</button>
         )}
       </div>
     </article>

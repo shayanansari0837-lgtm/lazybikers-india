@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useCart } from '../context/CartContext'
 import { CATEGORIES, formatPrice } from '../data/products'
 import useScrollReveal from '../hooks/useScrollReveal'
+import { BagIcon, CloseIcon, MenuIcon, SearchIcon } from './Icons'
 
 const TRUST = [
   'FREE SHIPPING ON ORDERS ABOVE ₹1,499',
@@ -57,7 +58,7 @@ function Header() {
   return (
     <header className={'site-header' + (scrolled ? ' scrolled' : '')}>
       <div className="navbar">
-        <button className="icon-btn menu-toggle" aria-label="Menu" onClick={() => setMenuOpen((v) => !v)}>☰</button>
+        <button className="icon-btn menu-toggle" aria-label="Menu" onClick={() => setMenuOpen((v) => !v)}>{menuOpen ? <CloseIcon /> : <MenuIcon />}</button>
 
         <Link to="/" className="logo">
           LAZY<span>BIKERS</span>
@@ -74,9 +75,9 @@ function Header() {
         </nav>
 
         <div className="nav-actions">
-          <button className="icon-btn" aria-label="Search" onClick={() => setSearchOpen((v) => !v)}>⌕</button>
+          <button className="icon-btn" aria-label="Search" onClick={() => setSearchOpen((v) => !v)}><SearchIcon /></button>
           <button className="icon-btn cart-btn" aria-label="Shopping cart" onClick={() => setOpen(true)}>
-            🛒{count > 0 && <span className="cart-badge">{count}</span>}
+            <BagIcon />{count > 0 && <span className="cart-badge">{count}</span>}
           </button>
         </div>
       </div>
@@ -84,7 +85,7 @@ function Header() {
       {searchOpen && (
         <form className="search-bar" onSubmit={submitSearch}>
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search bikes, parts, accessories…" />
-          <button type="submit">SEARCH</button>
+          <button type="submit">Search</button>
         </form>
       )}
     </header>
@@ -99,8 +100,8 @@ function CartDrawer() {
       <div className={'drawer-overlay' + (open ? ' show' : '')} onClick={() => setOpen(false)} />
       <aside className={'cart-drawer' + (open ? ' open' : '')} aria-hidden={!open}>
         <div className="drawer-head">
-          <h3>YOUR CART</h3>
-          <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close cart">✕</button>
+          <h3>Your cart</h3>
+          <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close cart"><CloseIcon /></button>
         </div>
 
         {items.length > 0 && (
@@ -133,7 +134,7 @@ function CartDrawer() {
         <div className="drawer-foot">
           <div className="subtotal"><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
           <p className="muted small">Shipping and discount codes calculated at checkout.</p>
-          <button className="btn-dark full" disabled={!items.length}>PROCEED TO CHECKOUT</button>
+          <button className="btn-dark full" disabled={!items.length}>Proceed to checkout</button>
         </div>
       </aside>
     </>
@@ -151,7 +152,7 @@ function Footer() {
         </div>
 
         <div>
-          <h3>SHOP</h3>
+          <h3>Shop</h3>
           {CATEGORIES.map((c) => (
             <Link key={c.slug} to={`/collections/${c.slug}`}>{c.name}</Link>
           ))}
@@ -159,7 +160,7 @@ function Footer() {
         </div>
 
         <div>
-          <h3>HELP</h3>
+          <h3>Help</h3>
           <a href="#">Track Order</a>
           <a href="#">Returns & Exchanges</a>
           <a href="#">Shipping Policy</a>
@@ -168,7 +169,7 @@ function Footer() {
         </div>
 
         <div>
-          <h3>CONTACT</h3>
+          <h3>Contact</h3>
           <p>Lazy Bikers India</p>
           <p>India</p>
           <a href="mailto:info@lazybikersindia.com">Email Us</a>

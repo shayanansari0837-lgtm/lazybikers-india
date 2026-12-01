@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import ProductCard from './components/ProductCard'
+import { SearchIcon } from './components/Icons'
 import { BRANDS, CATEGORIES, averageRating, getCategory, products } from './data/products'
 import './Products.css'
 
@@ -9,6 +10,19 @@ const SPECIAL = {
   'best-sellers': { name: 'Best Sellers', filter: (p) => p.tags.includes('bestseller') },
   'new-arrivals': { name: 'New Arrivals', filter: (p) => p.tags.includes('new') },
   sale: { name: 'Sale', filter: (p) => p.mrp > p.price },
+}
+
+// Banner photo + copy for each collection page.
+const photo = (id) => `https://images.unsplash.com/photo-${id}?w=1800`
+const BANNERS = {
+  all: { eyebrow: 'The full range', image: photo('1532298229144-0ec0c57515c7'), text: 'Bicycles, components, accessories and apparel from the brands riders trust.' },
+  bicycles: { eyebrow: 'Find your ride', image: photo('1485965120184-e220f721d03e'), text: 'Road, mountain and hybrid bikes, sized and set up for Indian roads.' },
+  'cycle-parts': { eyebrow: 'Upgrade & repair', image: photo('1511994298241-608e28f14fde'), text: 'Genuine wheels, drivetrain and brake components to keep you rolling.' },
+  accessories: { eyebrow: 'Complete your setup', image: photo('1507035895480-2b3156c31fc8'), text: 'Helmets, lights, locks and the essentials for every ride.' },
+  apparel: { eyebrow: 'Ride in comfort', image: photo('1576435728678-68d0fbf94e91'), text: 'Jerseys, shorts and gloves built for long days in the saddle.' },
+  sale: { eyebrow: 'Limited-time offers', image: photo('1571068316344-75bc76f77890'), text: 'Our biggest savings on bikes, parts and gear, while stock lasts.' },
+  'best-sellers': { eyebrow: 'Most loved by riders', image: photo('1485965120184-e220f721d03e'), text: 'The bikes and gear our customers come back for.' },
+  'new-arrivals': { eyebrow: 'Just landed', image: photo('1532298229144-0ec0c57515c7'), text: 'The latest additions to the Lazy Bikers range.' },
 }
 
 const SORTS = {
@@ -30,6 +44,8 @@ function Products() {
   const category = slug ? getCategory(slug) : null
   const special = slug ? SPECIAL[slug] : null
   const title = category?.name || special?.name || 'Shop All'
+  const banner = BANNERS[slug] || BANNERS.all
+  const total = products.filter((p) => (category ? p.category === category.slug : special ? special.filter(p) : true)).length
 
   function setParam(key, value) {
     const next = new URLSearchParams(params)
@@ -49,16 +65,23 @@ function Products() {
     .sort(SORTS[sort].fn)
 
   return (
-    <section className="products-section">
-      <nav className="breadcrumb">
-        <Link to="/">Home</Link> / <span>{title}</span>
-      </nav>
-
-      <div className="products-heading reveal">
-        <p>DISCOVER OUR COLLECTION</p>
-        <h2>{title.toUpperCase()}</h2>
-        {category && <span>{category.blurb}</span>}
+    <>
+    <header
+      className={'collection-hero' + (slug === 'sale' ? ' is-sale' : '')}
+      style={{ '--hero-img': `url("${banner.image}")` }}
+    >
+      <div className="collection-hero-inner">
+        <nav className="breadcrumb">
+          <Link to="/">Home</Link> / <span>{title}</span>
+        </nav>
+        <p className="collection-eyebrow">{banner.eyebrow}</p>
+        <h1>{title}</h1>
+        <p className="collection-text">{banner.text}</p>
+        <span className="collection-count">{total} product{total === 1 ? '' : 's'}</span>
       </div>
+    </header>
+
+    <section className="products-section">
 
       <div className="category-filters">
         <Link to="/shop" className={!slug ? 'active' : ''}>All</Link>
@@ -71,7 +94,10 @@ function Products() {
       </div>
 
       <div className="shopping-top">
-        <input type="text" placeholder="Search products..." value={search} onChange={(e) => setParam('q', e.target.value)} />
+        <label className="shop-search">
+          <SearchIcon size={18} />
+          <input type="text" placeholder={`Search ${title.toLowerCase()}…`} value={search} onChange={(e) => setParam('q', e.target.value)} />
+        </label>
 
         <div className="shop-controls">
           <select value={brand} onChange={(e) => setParam('brand', e.target.value)} aria-label="Brand">
@@ -84,13 +110,23 @@ function Products() {
         </div>
       </div>
 
-      <p className="result-count">{filtered.length} product{filtered.length === 1 ? '' : 's'}</p>
+      <p className="result-count">
+        Showing {filtered.length} of {total} product{total === 1 ? '' : 's'}
+        {brand && <> · {brand} <button className="link-btn" onClick={() => setParam('brand', '')}>Clear</button></>}
+      </p>
 
       <div className="shop-product-grid reveal-stagger">
         {filtered.map((product) => <ProductCard key={product.id} product={product} />)}
-        {filtered.length === 0 && <p className="no-products">No products found. Try another search or filter.</p>}
+        {filtered.length === 0 && (
+          <div className="no-products">
+            <h3>No products found</h3>
+            <p>Try a different search, or clear the brand filter.</p>
+            <Link to="/shop" className="btn-outline">View all products</Link>
+          </div>
+        )}
       </div>
     </section>
+    </>
   )
 }
 

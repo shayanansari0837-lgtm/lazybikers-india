@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import ProductRow from '../components/ProductRow'
 import StarRating from '../components/StarRating'
+import { ArrowIcon, CardIcon, ReturnIcon, ToolIcon, TruckIcon } from '../components/Icons'
 import { BRANDS, CATEGORIES, byCategory, byTag, cutoutForImage, products } from '../data/products'
 
 // Photo + (optional) background-removed cutout. The cutout shows by default,
@@ -30,13 +31,13 @@ export default function Home() {
       <section className="hero">
         <div className="hero-content">
           <p className="eyebrow">DISCOVER YOUR NEXT RIDE</p>
-          <h1>RIDE BEYOND<br /><span>LIMITS.</span></h1>
+          <h1>Ride beyond<br /><span>limits.</span></h1>
           <p className="hero-description">
             Explore premium bicycles, quality components and cycling accessories designed for every adventure.
           </p>
           <div className="hero-buttons">
-            <Link to="/collections/bicycles" className="primary-btn">SHOP BICYCLES →</Link>
-            <Link to="/collections/cycle-parts" className="secondary-btn">EXPLORE PARTS</Link>
+            <Link to="/collections/bicycles" className="primary-btn">Shop bicycles <ArrowIcon /></Link>
+            <Link to="/collections/cycle-parts" className="secondary-btn">Explore parts</Link>
           </div>
         </div>
         <div className="hero-label">BUILT FOR THE RIDE.<br />DESIGNED FOR YOU.</div>
@@ -44,17 +45,17 @@ export default function Home() {
 
       {/* Trust strip */}
       <section className="trust-strip reveal-stagger">
-        <div><strong>🚚 Free Shipping</strong><span>On orders above ₹1,499</span></div>
-        <div><strong>↩ 30-Day Returns</strong><span>Hassle-free exchanges</span></div>
-        <div><strong>💳 No-Cost EMI</strong><span>On bikes above ₹10,000</span></div>
-        <div><strong>🔧 Expert Support</strong><span>Sizing & assembly help</span></div>
+        <div><TruckIcon size={26} /><strong>Free Shipping</strong><span>On orders above ₹1,499</span></div>
+        <div><ReturnIcon size={26} /><strong>30-Day Returns</strong><span>Hassle-free exchanges</span></div>
+        <div><CardIcon size={26} /><strong>No-Cost EMI</strong><span>On bikes above ₹10,000</span></div>
+        <div><ToolIcon size={26} /><strong>Expert Support</strong><span>Sizing & assembly help</span></div>
       </section>
 
       {/* Shop by category */}
       <section className="categories">
         <div className="section-heading reveal">
           <p>EXPLORE OUR COLLECTION</p>
-          <h2>SHOP BY CATEGORY</h2>
+          <h2>Shop by category</h2>
         </div>
         <div className="category-grid reveal-stagger">
           {CATEGORIES.map((c) => (
@@ -65,57 +66,57 @@ export default function Home() {
             >
               <TileImages src={c.image} alt={c.name} />
               <div className="category-info">
-                <h3>{c.name.toUpperCase()}</h3>
+                <h3>{c.name}</h3>
                 <p>{c.blurb}</p>
-                <span>EXPLORE NOW →</span>
+                <span>Explore now <ArrowIcon size={14} /></span>
               </div>
             </Link>
           ))}
         </div>
       </section>
 
-      <ProductRow eyebrow="MOST LOVED BY RIDERS" title="BEST SELLERS" products={byTag('bestseller')} viewAll="/collections/best-sellers" />
+      <ProductRow eyebrow="MOST LOVED BY RIDERS" title="Best sellers" products={byTag('bestseller')} viewAll="/collections/best-sellers" />
 
       {/* Parts banner */}
       <section className="parts-section">
         <div className="parts-content reveal reveal-left">
           <p>UPGRADE YOUR RIDE</p>
-          <h2>PERFORMANCE STARTS WITH THE RIGHT PARTS.</h2>
+          <h2>Performance starts with the right parts.</h2>
           <span>Discover quality bicycle components, replacement parts and upgrades for your ride.</span>
-          <Link to="/collections/cycle-parts">EXPLORE CYCLE PARTS →</Link>
+          <Link to="/collections/cycle-parts">Explore cycle parts <ArrowIcon /></Link>
         </div>
       </section>
 
-      <ProductRow eyebrow="JUST LANDED" title="NEW ARRIVALS" products={byTag('new')} viewAll="/collections/new-arrivals" tone="grey" />
+      <ProductRow eyebrow="JUST LANDED" title="New arrivals" products={byTag('new')} viewAll="/collections/new-arrivals" tone="grey" />
 
-      <ProductRow eyebrow="ROAD • MOUNTAIN • HYBRID" title="BICYCLES" products={byCategory('bicycles')} viewAll="/collections/bicycles" />
+      <ProductRow eyebrow="ROAD • MOUNTAIN • HYBRID" title="Bicycles" products={byCategory('bicycles')} viewAll="/collections/bicycles" />
 
       {/* Split promo banners */}
       <section className="promo-split reveal-stagger">
         {[
-          { to: '/collections/accessories', img: CATEGORIES[2].image, eyebrow: 'COMPLETE YOUR RIDE', title: 'ACCESSORIES' },
-          { to: '/collections/apparel', img: CATEGORIES[3].image, eyebrow: 'RIDE IN COMFORT', title: 'CYCLING APPAREL' },
+          { to: '/collections/accessories', img: CATEGORIES[2].image, eyebrow: 'COMPLETE YOUR RIDE', title: 'Accessories' },
+          { to: '/collections/apparel', img: CATEGORIES[3].image, eyebrow: 'RIDE IN COMFORT', title: 'Cycling apparel' },
         ].map((t) => (
           <Link key={t.to} to={t.to} className={'promo-tile' + (cutoutForImage(t.img) ? ' has-cutout' : '')}>
             <TileImages src={t.img} alt={t.title} />
             <div className="promo-text">
               <p>{t.eyebrow}</p>
               <h3>{t.title}</h3>
-              <span>SHOP NOW →</span>
+              <span>Shop now <ArrowIcon size={14} /></span>
             </div>
           </Link>
         ))}
       </section>
 
-      <ProductRow eyebrow="BIGGEST SAVINGS" title="ON SALE NOW" products={sale} viewAll="/collections/sale" tone="grey" />
+      <ProductRow eyebrow="BIGGEST SAVINGS" title="On sale now" products={sale} viewAll="/collections/sale" tone="grey" />
 
-      <ProductRow eyebrow="UPGRADES & SPARES" title="CYCLE PARTS" products={byCategory('cycle-parts')} viewAll="/collections/cycle-parts" />
+      <ProductRow eyebrow="UPGRADES & SPARES" title="Cycle parts" products={byCategory('cycle-parts')} viewAll="/collections/cycle-parts" />
 
       {/* Brands */}
       <section className="brands-section">
         <div className="reveal">
           <p className="brand-subtitle">OUR CYCLING UNIVERSE</p>
-          <h2>EXPLORE POPULAR BRANDS</h2>
+          <h2>Explore popular brands</h2>
           <p className="brand-description">Discover some of the most recognised names in the world of cycling.</p>
         </div>
         <div className="brand-grid reveal-stagger">
@@ -131,12 +132,12 @@ export default function Home() {
       <section className="why-section">
         <div className="section-heading reveal">
           <p>THE LAZY BIKERS EXPERIENCE</p>
-          <h2>WHY CHOOSE US?</h2>
+          <h2>Why choose us?</h2>
         </div>
         <div className="why-grid reveal-stagger">
-          <div className="why-card"><h3>01</h3><h4>QUALITY PRODUCTS</h4><p>Bicycles and cycling products selected for your riding needs.</p></div>
-          <div className="why-card"><h3>02</h3><h4>EXPERT SUPPORT</h4><p>Get help choosing the right bicycle and components.</p></div>
-          <div className="why-card"><h3>03</h3><h4>CYCLING COMMUNITY</h4><p>Products and inspiration for your next cycling adventure.</p></div>
+          <div className="why-card"><h3>01</h3><h4>Quality products</h4><p>Bicycles and cycling products selected for your riding needs.</p></div>
+          <div className="why-card"><h3>02</h3><h4>Expert support</h4><p>Get help choosing the right bicycle and components.</p></div>
+          <div className="why-card"><h3>03</h3><h4>Cycling community</h4><p>Products and inspiration for your next cycling adventure.</p></div>
         </div>
       </section>
 
@@ -144,7 +145,7 @@ export default function Home() {
       <section className="testimonials">
         <div className="section-heading reveal">
           <p>WHAT RIDERS SAY</p>
-          <h2>LOVED BY CYCLISTS ACROSS INDIA</h2>
+          <h2>Loved by cyclists across India</h2>
         </div>
         <div className="testi-grid reveal-stagger">
           {TESTIMONIALS.map((t) => (
@@ -159,11 +160,11 @@ export default function Home() {
 
       {/* Newsletter */}
       <section className="newsletter reveal-stagger">
-        <h2>STAY IN THE RIDE.</h2>
+        <h2>Stay in the ride.</h2>
         <p>Get updates about new bicycles, components and cycling accessories.</p>
         <form className="newsletter-form" onSubmit={(e) => { e.preventDefault(); e.target.reset(); alert('Thanks for subscribing!') }}>
           <input type="email" required placeholder="Enter your email address" />
-          <button>SUBSCRIBE</button>
+          <button>Subscribe</button>
         </form>
       </section>
     </>

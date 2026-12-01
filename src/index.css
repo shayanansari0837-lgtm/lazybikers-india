@@ -1,3 +1,32 @@
+/* ================= Design tokens ================= */
+:root {
+  --ink: #14171c;          /* primary text / dark surfaces */
+  --ink-soft: #2b3038;     /* hover state for dark buttons */
+  --text: #3d434c;         /* body copy */
+  --muted: #6b7280;        /* secondary text */
+  --line: #e7e5e0;         /* borders / dividers */
+  --line-strong: #d4d1ca;
+  --surface: #f6f5f2;      /* warm off-white section background */
+  --bg: #ffffff;
+  --accent: #c2410c;       /* burnt orange, used sparingly */
+  --accent-soft: #fbeee6;  /* pale tint behind accent icons */
+  --accent-light: #f0a477; /* accent on dark backgrounds */
+  --ink-deep: #0e1014;     /* footer */
+  --surface-hover: #ece9e3;
+  --disabled: #c9c7c2;
+  --sale: #b91c1c;
+  --success: #15803d;
+  --star: #e0a526;
+
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(20, 23, 28, 0.06);
+  --shadow: 0 10px 30px -12px rgba(20, 23, 28, 0.18);
+
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Archivo', 'Inter', system-ui, sans-serif;
+}
 
 * {
   margin: 0;
@@ -10,12 +39,27 @@ html {
 }
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
-  background: #fff;
-  color: #111;
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  color: inherit;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font-family: inherit;
 }
+
+::selection { background: var(--ink); color: #fff; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

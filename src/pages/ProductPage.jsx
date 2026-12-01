@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import NotFound from '../components/NotFound'
 import ProductCard from '../components/ProductCard'
 import StarRating from '../components/StarRating'
+import { ArrowIcon, ReturnIcon, ShieldIcon, TruckIcon } from '../components/Icons'
 import { useCart } from '../context/CartContext'
 import { averageRating, formatPrice, getCategory, getProduct, similarProducts } from '../data/products'
 import './ProductPage.css'
@@ -21,12 +23,7 @@ export default function ProductPage() {
   const product = getProduct(slug)
 
   if (!product) {
-    return (
-      <div className="not-found">
-        <h2>Product not found</h2>
-        <Link to="/shop" className="btn-dark">BACK TO SHOP</Link>
-      </div>
-    )
+    return <NotFound title="Product not found" message="This product may have been removed or the link is incorrect." />
   }
   // key resets all local state (selected image, variant, qty…) when switching products
   return <ProductView key={product.slug} product={product} />
@@ -123,14 +120,14 @@ function ProductView({ product }) {
               <span>{qty}</span>
               <button onClick={() => setQty((q) => q + 1)} aria-label="Increase">+</button>
             </div>
-            <button className="btn-dark grow" onClick={() => addItem(product, variant, qty)}>ADD TO CART</button>
+            <button className="btn-dark grow" onClick={() => addItem(product, variant, qty)}>Add to cart</button>
           </div>
-          <button className="btn-outline full" onClick={() => addItem(product, variant, qty)}>BUY IT NOW</button>
+          <button className="btn-outline full" onClick={() => addItem(product, variant, qty)}>Buy it now</button>
 
           <ul className="pdp-perks">
-            <li>🚚 Free shipping on orders above ₹1,499</li>
-            <li>↩ 30-day easy returns</li>
-            <li>✔ 100% genuine, brand warranty</li>
+            <li><TruckIcon size={18} /> Free shipping on orders above ₹1,499</li>
+            <li><ReturnIcon size={18} /> 30-day easy returns</li>
+            <li><ShieldIcon size={18} /> 100% genuine, brand warranty</li>
           </ul>
 
           <ul className="pdp-features">
@@ -142,9 +139,9 @@ function ProductView({ product }) {
       {/* ---------- Description / Specs tabs ---------- */}
       <section className="pdp-tabs reveal">
         <div className="tab-bar">
-          <button className={tab === 'description' ? 'active' : ''} onClick={() => setTab('description')}>DESCRIPTION</button>
-          <button className={tab === 'specs' ? 'active' : ''} onClick={() => setTab('specs')}>SPECIFICATIONS</button>
-          <button className={tab === 'shipping' ? 'active' : ''} onClick={() => setTab('shipping')}>SHIPPING & RETURNS</button>
+          <button className={tab === 'description' ? 'active' : ''} onClick={() => setTab('description')}>Description</button>
+          <button className={tab === 'specs' ? 'active' : ''} onClick={() => setTab('specs')}>Specifications</button>
+          <button className={tab === 'shipping' ? 'active' : ''} onClick={() => setTab('shipping')}>Shipping & returns</button>
         </div>
         <div className="tab-panel">
           {tab === 'description' && <p>{product.description}</p>}
@@ -172,9 +169,9 @@ function ProductView({ product }) {
           <div className="prow-head reveal">
             <div>
               <p className="eyebrow-dark">MORE LIKE THIS</p>
-              <h2>YOU MAY ALSO LIKE</h2>
+              <h2>You may also like</h2>
             </div>
-            <Link to={`/collections/${product.category}`} className="view-all">VIEW ALL {category.name.toUpperCase()} →</Link>
+            <Link to={`/collections/${product.category}`} className="view-all">View all {category.name} <ArrowIcon /></Link>
           </div>
           <div className="prow-track reveal-stagger">
             {similar.map((p) => <ProductCard key={p.id} product={p} variant="blend" />)}
@@ -203,7 +200,7 @@ function Reviews({ reviews, rating, onAdd }) {
 
   return (
     <section className="reviews" id="reviews">
-      <h2 className="reveal">CUSTOMER REVIEWS</h2>
+      <h2 className="reveal">Customer reviews</h2>
 
       <div className="reviews-summary reveal reveal-zoom">
         <div className="reviews-score">
@@ -245,7 +242,7 @@ function Reviews({ reviews, rating, onAdd }) {
           <label>Your review
             <textarea required rows={4} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} />
           </label>
-          <button className="btn-dark">SUBMIT REVIEW</button>
+          <button className="btn-dark">Submit review</button>
         </form>
       )}
 
