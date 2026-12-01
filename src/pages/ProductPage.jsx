@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import NotFound from '../components/NotFound'
-import ProductCard from '../components/ProductCard'
+import ProductSlider from '../components/ProductSlider'
 import StarRating from '../components/StarRating'
 import { ArrowIcon, ReturnIcon, ShieldIcon, TruckIcon } from '../components/Icons'
 import { useCart } from '../context/CartContext'
@@ -49,7 +49,7 @@ function ProductView({ product }) {
   const rating = averageRating(reviews)
   const off = Math.round((1 - product.price / product.mrp) * 100)
   const category = getCategory(product.category)
-  const similar = similarProducts(product, 4)
+  const similar = similarProducts(product)
 
   function scrollToReviews() {
     document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })
@@ -173,9 +173,7 @@ function ProductView({ product }) {
             </div>
             <Link to={`/collections/${product.category}`} className="view-all">View all {category.name} <ArrowIcon /></Link>
           </div>
-          <div className="prow-track reveal-stagger">
-            {similar.map((p) => <ProductCard key={p.id} product={p} variant="blend" />)}
-          </div>
+          <ProductSlider products={similar} />
         </section>
       )}
     </div>

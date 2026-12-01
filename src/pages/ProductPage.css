@@ -30,7 +30,7 @@
 .pdp-variant p { font-size: 13px; margin-bottom: 10px; }
 .variant-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .variant-options button {
-  padding: 11px 18px; background: #fff; border: 1px solid var(--line-strong); cursor: pointer; font-size: 13px; transition: 0.2s;
+  padding: 11px 18px; background: var(--card); border: 1px solid var(--line-strong); cursor: pointer; font-size: 13px; transition: 0.2s;
 }
 .variant-options button:hover { border-color: var(--ink); }
 .variant-options button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -97,7 +97,7 @@
 /* "You may also like" — photos sit directly on the page: no frame, no border */
 .pdp .prow-blend {
   padding: 70px 0;
-  background: #fff;
+  background: var(--bg);
 }
 
 /* The card styles themselves (.pcard-blend) live in App.css — shared with the home page */

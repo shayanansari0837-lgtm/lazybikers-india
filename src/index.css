@@ -3,16 +3,17 @@
   --ink: #14171c;          /* primary text / dark surfaces */
   --ink-soft: #2b3038;     /* hover state for dark buttons */
   --text: #3d434c;         /* body copy */
-  --muted: #6b7280;        /* secondary text */
-  --line: #e7e5e0;         /* borders / dividers */
-  --line-strong: #d4d1ca;
-  --surface: #f6f5f2;      /* warm off-white section background */
-  --bg: #ffffff;
+  --muted: #5f6570;        /* secondary text (readable on off-white) */
+  --line: #e6e1d8;         /* borders / dividers */
+  --line-strong: #d3cdc1;
+  --surface: #f1ede5;      /* alternate section background (a shade deeper) */
+  --bg: #f9f7f2;           /* warm off-white page background */
+  --card: #fffefb;         /* cards, inputs, buttons sitting on the page */
   --accent: #c2410c;       /* burnt orange, used sparingly */
-  --accent-soft: #fbeee6;  /* pale tint behind accent icons */
+  --accent-soft: #f8e9de;  /* pale tint behind accent icons */
   --accent-light: #f0a477; /* accent on dark backgrounds */
   --ink-deep: #0e1014;     /* footer */
-  --surface-hover: #ece9e3;
+  --surface-hover: #e9e4da;
   --disabled: #c9c7c2;
   --sale: #b91c1c;
   --success: #15803d;
@@ -63,3 +64,8 @@ textarea {
 ::selection { background: var(--ink); color: #fff; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Form fields sit on the off-white page as slightly lighter "cards" */
+input,
+select,
+textarea { background-color: var(--card); color: var(--ink); }

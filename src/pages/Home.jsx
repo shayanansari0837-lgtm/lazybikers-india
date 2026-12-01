@@ -91,6 +91,8 @@ export default function Home() {
 
       <ProductRow eyebrow="ROAD • MOUNTAIN • HYBRID" title="Bicycles" products={byCategory('bicycles')} viewAll="/collections/bicycles" />
 
+      <ProductRow eyebrow="RACE • TRI • BMX • FAT" title="Sports cycles" products={byTag('sport')} viewAll="/collections/sports-cycles" tone="grey" />
+
       {/* Split promo banners */}
       <section className="promo-split reveal-stagger">
         {[

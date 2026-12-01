@@ -45,6 +45,12 @@ export const ToolIcon = (p) => (
 export const ShieldIcon = (p) => (
   <Svg {...p}><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></Svg>
 )
+export const ChevronLeftIcon = (p) => (
+  <Svg {...p}><path d="m15 6-6 6 6 6" /></Svg>
+)
+export const ChevronRightIcon = (p) => (
+  <Svg {...p}><path d="m9 6 6 6-6 6" /></Svg>
+)
 export const ArrowIcon = (p) => (
   <Svg size={16} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>
 )

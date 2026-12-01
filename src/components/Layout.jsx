@@ -70,6 +70,7 @@ function Header() {
           {CATEGORIES.map((c) => (
             <NavLink key={c.slug} to={`/collections/${c.slug}`}>{c.name}</NavLink>
           ))}
+          <NavLink to="/collections/sports-cycles">Sports Cycles</NavLink>
           <NavLink to="/shop" end>Shop All</NavLink>
           <NavLink to="/collections/sale" className="nav-sale">Sale</NavLink>
         </nav>
@@ -156,6 +157,7 @@ function Footer() {
           {CATEGORIES.map((c) => (
             <Link key={c.slug} to={`/collections/${c.slug}`}>{c.name}</Link>
           ))}
+          <Link to="/collections/sports-cycles">Sports Cycles</Link>
           <Link to="/collections/sale">Sale</Link>
         </div>
 

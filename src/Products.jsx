@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import ProductCard from './components/ProductCard'
 import { SearchIcon } from './components/Icons'
-import { BRANDS, CATEGORIES, averageRating, getCategory, products } from './data/products'
+import { BRANDS, CATEGORIES, SPORTS_BANNER, averageRating, getCategory, products } from './data/products'
 import './Products.css'
 
 // Special collections that aren't a category.
 const SPECIAL = {
+  'sports-cycles': { name: 'Sports Cycles', filter: (p) => p.tags.includes('sport') },
   'best-sellers': { name: 'Best Sellers', filter: (p) => p.tags.includes('bestseller') },
   'new-arrivals': { name: 'New Arrivals', filter: (p) => p.tags.includes('new') },
   sale: { name: 'Sale', filter: (p) => p.mrp > p.price },
@@ -20,6 +21,7 @@ const BANNERS = {
   'cycle-parts': { eyebrow: 'Upgrade & repair', image: photo('1511994298241-608e28f14fde'), text: 'Genuine wheels, drivetrain and brake components to keep you rolling.' },
   accessories: { eyebrow: 'Complete your setup', image: photo('1507035895480-2b3156c31fc8'), text: 'Helmets, lights, locks and the essentials for every ride.' },
   apparel: { eyebrow: 'Ride in comfort', image: photo('1576435728678-68d0fbf94e91'), text: 'Jerseys, shorts and gloves built for long days in the saddle.' },
+  'sports-cycles': { eyebrow: 'Race • Tri • BMX • Fat', image: SPORTS_BANNER, text: 'Performance bikes for racing, triathlon, the skatepark and beyond.' },
   sale: { eyebrow: 'Limited-time offers', image: photo('1571068316344-75bc76f77890'), text: 'Our biggest savings on bikes, parts and gear, while stock lasts.' },
   'best-sellers': { eyebrow: 'Most loved by riders', image: photo('1485965120184-e220f721d03e'), text: 'The bikes and gear our customers come back for.' },
   'new-arrivals': { eyebrow: 'Just landed', image: photo('1532298229144-0ec0c57515c7'), text: 'The latest additions to the Lazy Bikers range.' },

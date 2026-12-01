@@ -28,7 +28,7 @@
 .collection-hero.is-sale .collection-count { background: var(--sale); border-color: var(--sale); }
 .collection-hero.is-sale .collection-eyebrow { color: #fca5a5; }
 
-.products-section { padding: 32px 6% 90px; background: #fff; }
+.products-section { padding: 32px 6% 90px; background: var(--bg); }
 
 .category-filters {
   display: flex;
@@ -39,7 +39,7 @@
 }
 .category-filters a {
   padding: 9px 18px;
-  background: white;
+  background: var(--card);
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   font-size: 14px;
@@ -65,7 +65,7 @@
   padding: 11px 14px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--card);
   font-size: 14px;
   color: var(--ink);
   outline: none;
