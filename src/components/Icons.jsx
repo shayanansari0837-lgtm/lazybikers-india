@@ -45,6 +45,27 @@ export const ToolIcon = (p) => (
 export const ShieldIcon = (p) => (
   <Svg {...p}><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></Svg>
 )
+export const ShareIcon = (p) => (
+  <Svg {...p}><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" /></Svg>
+)
+export const ChatIcon = (p) => (
+  <Svg {...p}><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3L4 20Z" /><path d="M9 10.5c.5 1.6 1.9 3 3.5 3.5l1-1 2 .8v1.4c-3.3.4-7.6-3.9-7.2-7.2h1.4l.8 2-1 1Z" /></Svg>
+)
+export const PlaneIcon = (p) => (
+  <Svg {...p}><path d="M21 4 3 11l6 2.5L19 7l-8 8 .5 5 3-3.5 4 3L21 4Z" /></Svg>
+)
+export const MailIcon = (p) => (
+  <Svg {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></Svg>
+)
+export const LinkIcon = (p) => (
+  <Svg {...p}><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" /><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" /></Svg>
+)
+export const CheckIcon = (p) => (
+  <Svg {...p}><path d="m5 12 5 5 9-10" /></Svg>
+)
+export const MoreIcon = (p) => (
+  <Svg {...p}><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></Svg>
+)
 export const ChevronLeftIcon = (p) => (
   <Svg {...p}><path d="m15 6-6 6 6 6" /></Svg>
 )

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import NotFound from '../components/NotFound'
 import ProductSlider from '../components/ProductSlider'
+import ShareButton from '../components/ShareButton'
 import StarRating from '../components/StarRating'
 import { ArrowIcon, ReturnIcon, ShieldIcon, TruckIcon } from '../components/Icons'
 import { useCart } from '../context/CartContext'
@@ -81,6 +82,7 @@ function ProductView({ product }) {
           <p className="pcard-brand">{product.brand} · {product.type}</p>
           <h1>{product.name}</h1>
 
+          <div className="pdp-meta">
           <button className="pdp-rating" onClick={scrollToReviews}>
             {reviews.length ? (
               <>
@@ -91,6 +93,12 @@ function ProductView({ product }) {
               <span>Be the first to review</span>
             )}
           </button>
+          <ShareButton
+            title={`${product.name} | Lazy Bikers India`}
+            text={`Check out the ${product.name} for ${formatPrice(product.price)} at Lazy Bikers India`}
+            url={`${window.location.origin}/product/${product.slug}`}
+          />
+          </div>
 
           <div className="pdp-price">
             <strong>{formatPrice(product.price)}</strong>

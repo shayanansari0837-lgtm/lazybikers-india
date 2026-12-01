@@ -139,3 +139,68 @@
 .review-form input, .review-form select, .review-form textarea { border-radius: var(--radius); }
 .review-form label { font-weight: 600; letter-spacing: 0; font-size: 13px; }
 .avatar { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- Share ---------- */
+.pdp-meta { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+.share { position: relative; }
+.share-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 14px; border-radius: 999px;
+  border: 1px solid var(--line-strong); background: var(--card);
+  font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.share-btn:hover, .share-btn[aria-expanded="true"] { border-color: var(--ink); }
+
+.share-menu {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 40;
+  width: 330px; padding: 16px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  box-shadow: 0 18px 40px -12px rgba(20, 23, 28, 0.25);
+  animation: shareIn 0.18s ease-out;
+}
+@keyframes shareIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+.share-menu-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.share-menu-head strong { font-size: 15px; }
+.share-close { width: 30px; height: 30px; }
+
+.share-apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+.share-app {
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  padding: 10px 4px; border-radius: var(--radius);
+  font-size: 12px; font-weight: 500; color: var(--text); text-decoration: none;
+  background: none; border: none; cursor: pointer; font-family: inherit;
+  transition: background 0.2s;
+}
+.share-app:hover { background: var(--surface); color: var(--ink); }
+.share-circle {
+  width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff;
+}
+.share-circle.whatsapp { background: #25d366; }
+.share-circle.facebook { background: #1877f2; }
+.share-circle.x { background: #14171c; }
+.share-circle.telegram { background: #229ed9; }
+.share-circle.email { background: var(--accent); }
+.share-circle.more { background: var(--surface-hover); color: var(--ink); }
+.share-glyph { font-family: var(--font-display); font-size: 19px; font-weight: 700; line-height: 1; }
+
+.share-copy { display: flex; gap: 8px; }
+.share-copy input {
+  flex: 1; min-width: 0; padding: 9px 11px; font-size: 12px; color: var(--muted);
+  border: 1px solid var(--line-strong); border-radius: var(--radius); outline: none;
+}
+.share-copy button {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0 14px; border: none; border-radius: var(--radius);
+  background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background 0.2s;
+}
+.share-copy button:hover { background: var(--ink-soft); }
+.share-copy button.copied { background: var(--success); }
+
+@media (max-width: 480px) {
+  .share-menu { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; }
+}
