@@ -204,3 +204,34 @@
 @media (max-width: 480px) {
   .share-menu { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; }
 }
+
+/* Offer line & low-stock note (set from the admin dashboard) */
+.pdp-offer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.pdp-offer span {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.pdp-stock {
+  margin: 6px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sale);
+}
+.pdp-loading {
+  padding: 120px 6%;
+  text-align: center;
+  color: var(--muted);
+}

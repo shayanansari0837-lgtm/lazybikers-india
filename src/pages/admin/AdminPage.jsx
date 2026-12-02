@@ -1,0 +1,296 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../../lib/supabase'
+import { useProducts } from '../../context/ProductsContext'
+import { CATEGORIES, formatPrice } from '../../data/products'
+import { CloseIcon, EditIcon, EyeIcon, LogoutIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from '../../components/Icons'
+import ImportExcel from './ImportExcel'
+import ProductForm from './ProductForm'
+import './Admin.css'
+
+// /admin — login with the Supabase admin account, then manage products.
+export default function AdminPage() {
+  const [session, setSession] = useState(undefined) // undefined = still checking
+
+  useEffect(() => {
+    document.title = 'Admin | Lazy Bikers India'
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    return () => sub.subscription.unsubscribe()
+  }, [])
+
+  if (!supabase) {
+    return (
+      <div className="adm-center">
+        <div className="adm-card adm-narrow">
+          <h2>Database not connected</h2>
+          <p className="adm-muted">
+            The Supabase keys are missing. Add <code>VITE_SUPABASE_URL</code> and{' '}
+            <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to the <code>.env</code> file (or to Vercel → Settings →
+            Environment Variables) and reload.
+          </p>
+        </div>
+      </div>
+    )
+  }
+  if (session === undefined) return <div className="adm-center adm-muted">Loading…</div>
+  if (!session) return <Login />
+  return <Dashboard email={session.user.email} />
+}
+
+/* ---------------- Login ---------------- */
+
+function Login() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    if (error) setError(error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message)
+    setBusy(false)
+  }
+
+  return (
+    <div className="adm-center">
+      <form className="adm-card adm-narrow adm-login" onSubmit={submit}>
+        <p className="adm-eyebrow">Lazy Bikers India</p>
+        <h1>Admin login</h1>
+        <p className="adm-muted">Sign in to add and manage your products.</p>
+
+        <label className="adm-field">
+          <span>Email</span>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required autoFocus />
+        </label>
+        <label className="adm-field">
+          <span>Password</span>
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        </label>
+
+        {error && <p className="adm-error">{error}</p>}
+        <button className="adm-btn adm-btn-dark adm-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <Link to="/" className="adm-link adm-back">← Back to website</Link>
+      </form>
+    </div>
+  )
+}
+
+/* ---------------- Dashboard ---------------- */
+
+function Dashboard({ email }) {
+  const { products, error: loadError, reload } = useProducts()
+  const [view, setView] = useState(null) // null = list, { product } = edit, { product: null } = new, { import: true } = Excel
+  const [query, setQuery] = useState('')
+  const [cat, setCat] = useState('')
+  const [toast, setToast] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(''), 3500)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  const stats = useMemo(() => ({
+    total: products.length,
+    bikes: products.filter((p) => p.category === 'bicycles').length,
+    sale: products.filter((p) => p.mrp > p.price).length,
+    low: products.filter((p) => p.stock > 0 && p.stock <= 5).length,
+  }), [products])
+
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return products
+      .filter((p) => (cat ? p.category === cat : true))
+      .filter((p) => (q ? [p.name, p.brand, p.type].join(' ').toLowerCase().includes(q) : true))
+      .sort((a, b) => b.id - a.id)
+  }, [products, query, cat])
+
+  async function remove(p) {
+    if (!window.confirm(`Delete "${p.name}"?\n\nIt will be removed from the website. This cannot be undone.`)) return
+    const { data, error } = await supabase.from('products').delete().eq('id', p.id).select('id')
+    if (error) return setToast('Could not delete: ' + error.message)
+    if (!data?.length) return setToast('Could not delete: no permission (check the products table policies in Supabase).')
+    await reload()
+    setToast(`"${p.name}" deleted.`)
+  }
+
+  async function onSaved(message) {
+    await reload()
+    setView(null)
+    setToast(message)
+    window.scrollTo(0, 0)
+  }
+
+  return (
+    <div className="adm">
+      <header className="adm-top">
+        <div className="adm-top-inner">
+          <Link to="/admin" className="adm-logo" onClick={() => setView(null)}>
+            Lazy Bikers <span>Admin</span>
+          </Link>
+          <div className="adm-top-actions">
+            <a href="/" target="_blank" rel="noreferrer" className="adm-btn adm-btn-ghost"><EyeIcon size={16} /> View website</a>
+            <button className="adm-btn adm-btn-ghost" onClick={() => setShowPassword(true)}>Change password</button>
+            <button className="adm-btn adm-btn-ghost" onClick={() => supabase.auth.signOut()} title={email}><LogoutIcon size={16} /> Log out</button>
+          </div>
+        </div>
+      </header>
+
+      <main className="adm-main">
+        {view?.import ? (
+          <ImportExcel products={products} onCancel={() => setView(null)} onDone={onSaved} />
+        ) : view ? (
+          <ProductForm product={view.product} products={products} onCancel={() => setView(null)} onSaved={onSaved} />
+        ) : (
+          <>
+            <div className="adm-head">
+              <div>
+                <h1>Products</h1>
+                <p className="adm-muted">Signed in as {email}</p>
+              </div>
+              <div className="adm-head-actions">
+                <button className="adm-btn adm-btn-ghost" onClick={() => setView({ import: true })}><UploadIcon size={16} /> Import from Excel</button>
+                <button className="adm-btn adm-btn-accent" onClick={() => setView({ product: null })}><PlusIcon size={17} /> Add product</button>
+              </div>
+            </div>
+
+            {loadError && <p className="adm-error">Could not load products from the database: {loadError}</p>}
+
+            <div className="adm-stats">
+              <Stat label="Total products" value={stats.total} />
+              <Stat label="Bicycles" value={stats.bikes} />
+              <Stat label="On sale" value={stats.sale} />
+              <Stat label="Low stock (1–5)" value={stats.low} />
+            </div>
+
+            <div className="adm-card adm-table-card">
+              <div className="adm-toolbar">
+                <div className="adm-search">
+                  <SearchIcon size={16} />
+                  <input placeholder="Search by name, brand or type" value={query} onChange={(e) => setQuery(e.target.value)} />
+                </div>
+                <select value={cat} onChange={(e) => setCat(e.target.value)}>
+                  <option value="">All categories</option>
+                  {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                </select>
+              </div>
+
+              <div className="adm-table-wrap">
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Category</th>
+                      <th>Price</th>
+                      <th>Discount</th>
+                      <th>Stock</th>
+                      <th aria-label="Actions" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.map((p) => {
+                      const off = p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0
+                      return (
+                        <tr key={p.id}>
+                          <td>
+                            <div className="adm-prod">
+                              {p.images[0] ? <img src={p.images[0]} alt="" /> : <span className="adm-noimg" />}
+                              <div>
+                                <strong>{p.name}</strong>
+                                <span className="adm-muted">{p.brand} · {p.type}</span>
+                                {p.tags.length > 0 && (
+                                  <span className="adm-tags">{p.tags.map((t) => <em key={t}>{t}</em>)}</span>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td>{CATEGORIES.find((c) => c.slug === p.category)?.name || p.category}</td>
+                          <td>
+                            <strong>{formatPrice(p.price)}</strong>
+                            {off > 0 && <s className="adm-muted"> {formatPrice(p.mrp)}</s>}
+                          </td>
+                          <td>{off > 0 ? <span className="adm-pill adm-pill-sale">{off}% off</span> : <span className="adm-muted">—</span>}</td>
+                          <td>{p.stock == null ? <span className="adm-muted">—</span> : p.stock}</td>
+                          <td>
+                            <div className="adm-row-actions">
+                              <a href={`/product/${p.slug}`} target="_blank" rel="noreferrer" className="adm-icon-btn" title="View on website"><EyeIcon size={16} /></a>
+                              <button className="adm-icon-btn" title="Edit" onClick={() => setView({ product: p })}><EditIcon size={16} /></button>
+                              <button className="adm-icon-btn adm-danger" title="Delete" onClick={() => remove(p)}><TrashIcon size={16} /></button>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+                {list.length === 0 && <p className="adm-empty">No products match your search.</p>}
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+
+      {showPassword && <PasswordDialog onClose={() => setShowPassword(false)} onDone={(m) => { setShowPassword(false); setToast(m) }} />}
+      {toast && <div className="adm-toast" role="status">{toast}</div>}
+    </div>
+  )
+}
+
+function Stat({ label, value }) {
+  return (
+    <div className="adm-card adm-stat">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  )
+}
+
+/* ---------------- Change password ---------------- */
+
+function PasswordDialog({ onClose, onDone }) {
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e) {
+    e.preventDefault()
+    if (pw.length < 6) return setError('Password must be at least 6 characters.')
+    if (pw !== pw2) return setError('The two passwords do not match.')
+    setBusy(true)
+    const { error } = await supabase.auth.updateUser({ password: pw })
+    setBusy(false)
+    if (error) return setError(error.message)
+    onDone('Password changed. Use the new password next time you log in.')
+  }
+
+  return (
+    <div className="adm-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="adm-card adm-modal" onSubmit={submit}>
+        <div className="adm-modal-head">
+          <h2>Change password</h2>
+          <button type="button" className="adm-icon-btn" onClick={onClose} aria-label="Close"><CloseIcon size={16} /></button>
+        </div>
+        <label className="adm-field">
+          <span>New password</span>
+          <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" autoFocus />
+        </label>
+        <label className="adm-field">
+          <span>Type it again</span>
+          <input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />
+        </label>
+        {error && <p className="adm-error">{error}</p>}
+        <div className="adm-modal-actions">
+          <button type="button" className="adm-btn adm-btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="adm-btn adm-btn-dark" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
+        </div>
+      </form>
+    </div>
+  )
+}

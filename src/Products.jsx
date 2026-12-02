@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import ProductCard from './components/ProductCard'
 import { SearchIcon } from './components/Icons'
-import { BRANDS, CATEGORIES, SPORTS_BANNER, averageRating, getCategory, products } from './data/products'
+import { BRANDS, CATEGORIES, SPORTS_BANNER, averageRating, getCategory } from './data/products'
+import { useProducts } from './context/ProductsContext'
 import './Products.css'
 
 // Special collections that aren't a category.
@@ -37,6 +38,7 @@ const SORTS = {
 
 function Products() {
   const { slug } = useParams()
+  const { products } = useProducts()
   const [params, setParams] = useSearchParams()
   const [sort, setSort] = useState('featured')
 

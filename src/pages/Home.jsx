@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import ProductRow from '../components/ProductRow'
 import StarRating from '../components/StarRating'
 import { ArrowIcon, CardIcon, ReturnIcon, ToolIcon, TruckIcon } from '../components/Icons'
-import { BRANDS, CATEGORIES, byCategory, byTag, cutoutForImage, products } from '../data/products'
+import { BRANDS, CATEGORIES, byCategory, byTag, cutoutForImage } from '../data/products'
+import { useProducts } from '../context/ProductsContext'
 
 // Photo + (optional) background-removed cutout. The cutout shows by default,
 // the photo fades in on hover (styles: .has-cutout in App.css).
@@ -23,6 +24,7 @@ const TESTIMONIALS = [
 ]
 
 export default function Home() {
+  const { products } = useProducts()
   const sale = [...products].sort((a, b) => b.mrp - b.price - (a.mrp - a.price)).slice(0, 4)
 
   return (
@@ -75,7 +77,7 @@ export default function Home() {
         </div>
       </section>
 
-      <ProductRow eyebrow="MOST LOVED BY RIDERS" title="Best sellers" products={byTag('bestseller')} viewAll="/collections/best-sellers" />
+      <ProductRow eyebrow="MOST LOVED BY RIDERS" title="Best sellers" products={byTag(products, 'bestseller')} viewAll="/collections/best-sellers" />
 
       {/* Parts banner */}
       <section className="parts-section">
@@ -87,11 +89,11 @@ export default function Home() {
         </div>
       </section>
 
-      <ProductRow eyebrow="JUST LANDED" title="New arrivals" products={byTag('new')} viewAll="/collections/new-arrivals" tone="grey" />
+      <ProductRow eyebrow="JUST LANDED" title="New arrivals" products={byTag(products, 'new')} viewAll="/collections/new-arrivals" tone="grey" />
 
-      <ProductRow eyebrow="ROAD • MOUNTAIN • HYBRID" title="Bicycles" products={byCategory('bicycles')} viewAll="/collections/bicycles" />
+      <ProductRow eyebrow="ROAD • MOUNTAIN • HYBRID" title="Bicycles" products={byCategory(products, 'bicycles')} viewAll="/collections/bicycles" />
 
-      <ProductRow eyebrow="RACE • TRI • BMX • FAT" title="Sports cycles" products={byTag('sport')} viewAll="/collections/sports-cycles" tone="grey" />
+      <ProductRow eyebrow="RACE • TRI • BMX • FAT" title="Sports cycles" products={byTag(products, 'sport')} viewAll="/collections/sports-cycles" tone="grey" />
 
       {/* Split promo banners */}
       <section className="promo-split reveal-stagger">
@@ -112,7 +114,7 @@ export default function Home() {
 
       <ProductRow eyebrow="BIGGEST SAVINGS" title="On sale now" products={sale} viewAll="/collections/sale" tone="grey" />
 
-      <ProductRow eyebrow="UPGRADES & SPARES" title="Cycle parts" products={byCategory('cycle-parts')} viewAll="/collections/cycle-parts" />
+      <ProductRow eyebrow="UPGRADES & SPARES" title="Cycle parts" products={byCategory(products, 'cycle-parts')} viewAll="/collections/cycle-parts" />
 
       {/* Brands */}
       <section className="brands-section">

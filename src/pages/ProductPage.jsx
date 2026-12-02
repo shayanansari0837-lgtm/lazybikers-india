@@ -6,6 +6,7 @@ import ShareButton from '../components/ShareButton'
 import StarRating from '../components/StarRating'
 import { ArrowIcon, ReturnIcon, ShieldIcon, TruckIcon } from '../components/Icons'
 import { useCart } from '../context/CartContext'
+import { useProducts } from '../context/ProductsContext'
 import { averageRating, formatPrice, getCategory, getProduct, similarProducts } from '../data/products'
 import './ProductPage.css'
 
@@ -21,16 +22,19 @@ function loadUserReviews(slug) {
 
 export default function ProductPage() {
   const { slug } = useParams()
-  const product = getProduct(slug)
+  const { products, loading } = useProducts()
+  const product = getProduct(products, slug)
 
+  // A newly added product isn't in the built-in list, so wait for the live list.
+  if (!product && loading) return <div className="pdp-loading">Loading…</div>
   if (!product) {
     return <NotFound title="Product not found" message="This product may have been removed or the link is incorrect." />
   }
   // key resets all local state (selected image, variant, qty…) when switching products
-  return <ProductView key={product.slug} product={product} />
+  return <ProductView key={product.slug} product={product} products={products} />
 }
 
-function ProductView({ product }) {
+function ProductView({ product, products }) {
   const { addItem } = useCart()
   const [imgIdx, setImgIdx] = useState(0)
   const [variant, setVariant] = useState(product.variant ? product.variant.options[0] : null)
@@ -49,8 +53,8 @@ function ProductView({ product }) {
   const reviews = useMemo(() => [...userReviews, ...product.reviews], [userReviews, product.reviews])
   const rating = averageRating(reviews)
   const off = Math.round((1 - product.price / product.mrp) * 100)
-  const category = getCategory(product.category)
-  const similar = similarProducts(product)
+  const category = getCategory(product.category) || { slug: product.category, name: 'Shop' }
+  const similar = similarProducts(products, product)
 
   function scrollToReviews() {
     document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })
@@ -109,6 +113,8 @@ function ProductView({ product }) {
               </>
             )}
           </div>
+          {product.offer && <p className="pdp-offer"><span>OFFER</span>{product.offer}</p>}
+          {product.stock > 0 && product.stock <= 5 && <p className="pdp-stock">Only {product.stock} left in stock</p>}
           <p className="muted small">Inclusive of all taxes. No-cost EMI available.</p>
 
           {product.variant && (

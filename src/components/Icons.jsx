@@ -75,3 +75,21 @@ export const ChevronRightIcon = (p) => (
 export const ArrowIcon = (p) => (
   <Svg size={16} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>
 )
+export const PlusIcon = (p) => (
+  <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>
+)
+export const EditIcon = (p) => (
+  <Svg {...p}><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></Svg>
+)
+export const TrashIcon = (p) => (
+  <Svg {...p}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></Svg>
+)
+export const UploadIcon = (p) => (
+  <Svg {...p}><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v4h16v-4" /></Svg>
+)
+export const LogoutIcon = (p) => (
+  <Svg {...p}><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11" /></Svg>
+)
+export const EyeIcon = (p) => (
+  <Svg {...p}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></Svg>
+)

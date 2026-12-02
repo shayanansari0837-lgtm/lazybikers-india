@@ -757,8 +757,10 @@ export const products = [
 
 // ---------- helpers ----------
 
-export function getProduct(slug) {
-  return products.find((p) => p.slug === slug)
+// The helpers below take the product list as their first argument, because the
+// live list comes from Supabase (see context/ProductsContext.jsx).
+export function getProduct(list, slug) {
+  return list.find((p) => p.slug === slug)
 }
 
 export function getCategory(slug) {
@@ -766,30 +768,49 @@ export function getCategory(slug) {
 }
 
 export function averageRating(reviews) {
-  if (!reviews.length) return 0
+  if (!reviews?.length) return 0
   return reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
 }
 
-export function byTag(tag) {
-  return products.filter((p) => p.tags.includes(tag))
+export function byTag(list, tag) {
+  return list.filter((p) => p.tags.includes(tag))
 }
 
-export function byCategory(slug) {
-  return products.filter((p) => p.category === slug)
+export function byCategory(list, slug) {
+  return list.filter((p) => p.category === slug)
 }
 
 // "You may also like": every other product, most similar first —
 // same type, then same category, then same brand, then everything else.
-export function similarProducts(product, limit = Infinity) {
+export function similarProducts(list, product, limit = Infinity) {
   const score = (p) =>
     (p.type === product.type ? 3 : 0) +
     (p.category === product.category ? 2 : 0) +
     (p.brand === product.brand ? 1 : 0)
 
-  return products
+  return list
     .filter((p) => p.id !== product.id)
     .sort((a, b) => score(b) - score(a))
     .slice(0, limit)
 }
 
-export const formatPrice = (n) => '₹' + n.toLocaleString('en-IN')
+// Makes a product row from the database safe to render (no missing arrays etc.).
+export function normalizeProduct(p) {
+  const price = Number(p.price) || 0
+  return {
+    ...p,
+    price,
+    mrp: Number(p.mrp) || price,
+    stock: p.stock == null ? null : Number(p.stock),
+    offer: typeof p.offer === 'string' && p.offer.trim() ? p.offer.trim() : null,
+    tags: Array.isArray(p.tags) ? p.tags : [],
+    images: Array.isArray(p.images) ? p.images.filter(Boolean) : [],
+    reviews: Array.isArray(p.reviews) ? p.reviews : [],
+    features: Array.isArray(p.features) ? p.features : [],
+    specs: p.specs && typeof p.specs === 'object' ? p.specs : {},
+    variant: p.variant?.options?.length ? p.variant : null,
+    description: p.description || '',
+  }
+}
+
+export const formatPrice = (n) => '₹' + Number(n || 0).toLocaleString('en-IN')
