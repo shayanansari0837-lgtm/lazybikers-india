@@ -5,6 +5,7 @@ import { useProducts } from '../../context/ProductsContext'
 import { CATEGORIES, formatPrice } from '../../data/products'
 import { CloseIcon, EditIcon, EyeIcon, LogoutIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from '../../components/Icons'
 import ImportExcel from './ImportExcel'
+import Orders from './Orders'
 import ProductForm from './ProductForm'
 import './Admin.css'
 
@@ -89,6 +90,14 @@ function Dashboard({ email }) {
   const [cat, setCat] = useState('')
   const [toast, setToast] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [section, setSection] = useState('products') // 'products' | 'orders'
+  const [newOrders, setNewOrders] = useState(0)
+
+  // Count new orders for the badge on the Orders tab.
+  useEffect(() => {
+    supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'new')
+      .then(({ count, error }) => { if (!error) setNewOrders(count || 0) })
+  }, [])
 
   useEffect(() => {
     if (!toast) return
@@ -131,9 +140,17 @@ function Dashboard({ email }) {
     <div className="adm">
       <header className="adm-top">
         <div className="adm-top-inner">
-          <Link to="/admin" className="adm-logo" onClick={() => setView(null)}>
-            Lazy Bikers <span>Admin</span>
-          </Link>
+          <div className="adm-top-left">
+            <Link to="/admin" className="adm-logo" onClick={() => { setView(null); setSection('products') }}>
+              Lazy Bikers <span>Admin</span>
+            </Link>
+            <nav className="adm-tabs">
+              <button className={section === 'products' ? 'active' : ''} onClick={() => { setSection('products'); setView(null) }}>Products</button>
+              <button className={section === 'orders' ? 'active' : ''} onClick={() => { setSection('orders'); setView(null) }}>
+                Orders {newOrders > 0 && <b>{newOrders}</b>}
+              </button>
+            </nav>
+          </div>
           <div className="adm-top-actions">
             <a href="/" target="_blank" rel="noreferrer" className="adm-btn adm-btn-ghost"><EyeIcon size={16} /> View website</a>
             <button className="adm-btn adm-btn-ghost" onClick={() => setShowPassword(true)}>Change password</button>
@@ -143,7 +160,9 @@ function Dashboard({ email }) {
       </header>
 
       <main className="adm-main">
-        {view?.import ? (
+        {section === 'orders' ? (
+          <Orders setToast={setToast} onCountNew={setNewOrders} />
+        ) : view?.import ? (
           <ImportExcel products={products} onCancel={() => setView(null)} onDone={onSaved} />
         ) : view ? (
           <ProductForm product={view.product} products={products} onCancel={() => setView(null)} onSaved={onSaved} />

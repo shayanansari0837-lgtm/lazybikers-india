@@ -348,3 +348,94 @@
 @media (max-width: 640px) {
   .adm-import-summary { flex-direction: column; align-items: stretch; }
 }
+
+/* Tabs in the top bar */
+.adm-top-left { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.adm-tabs { display: flex; gap: 4px; }
+.adm-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: rgba(255, 255, 255, 0.7);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adm-tabs button:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.adm-tabs button.active { color: #fff; background: rgba(255, 255, 255, 0.14); }
+.adm-tabs b {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Orders */
+.adm-block { display: block; margin-top: 2px; }
+.adm-click { cursor: pointer; }
+.adm-status-pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--surface); color: var(--ink-soft); }
+.adm-status-pill.is-new { background: var(--accent-soft); color: var(--accent); }
+.adm-status-pill.is-confirmed { background: #e8eefc; color: #1d4ed8; }
+.adm-status-pill.is-shipped { background: #f1e9fb; color: #7e22ce; }
+.adm-status-pill.is-delivered { background: #e7f4ec; color: var(--success); }
+.adm-status-pill.is-cancelled { background: #f3f3f3; color: var(--muted); text-decoration: line-through; }
+
+.adm-drawer-bg { position: fixed; inset: 0; z-index: 40; background: rgba(20, 23, 28, 0.45); display: flex; justify-content: flex-end; }
+.adm-drawer {
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  animation: adm-slide 0.2s ease-out;
+}
+@keyframes adm-slide { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.adm-drawer-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+.adm-drawer-head h2 { margin: 0; font-size: 20px; letter-spacing: 0.02em; }
+.adm-drawer-head p { margin: 2px 0 0; }
+.adm-drawer-body { padding: 20px 24px 40px; }
+.adm-drawer-body h3 { margin: 22px 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.adm-info { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); font-size: 14px; line-height: 1.55; }
+.adm-info p { margin: 0; }
+.adm-info a { color: var(--ink); }
+.adm-note { white-space: pre-wrap; }
+.adm-gst { margin-top: 8px !important; padding-top: 8px; border-top: 1px dashed var(--line-strong); }
+.adm-contact-btns { display: flex; gap: 8px; margin-top: 12px; }
+.adm-contact-btns .adm-btn { padding: 8px 14px; font-size: 13px; }
+.adm-order-items { list-style: none; margin: 0; padding: 0; }
+.adm-order-items li { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.adm-order-items img, .adm-order-items .adm-noimg { width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); }
+.adm-order-items a { display: block; color: var(--ink); font-weight: 600; text-decoration: none; }
+.adm-order-items a:hover { text-decoration: underline; }
+.adm-order-totals { margin: 12px 0 22px; font-size: 14px; }
+.adm-order-totals div { display: flex; justify-content: space-between; padding: 4px 0; }
+.adm-order-totals dt { color: var(--muted); }
+.adm-order-totals dd { margin: 0; font-weight: 600; }
+.adm-order-grand { margin-top: 6px; padding-top: 10px !important; border-top: 1px solid var(--line); font-size: 16px; }
+.adm-order-grand dt { color: var(--ink) !important; font-weight: 600; }
+.adm-drawer-actions { display: flex; justify-content: space-between; gap: 10px; }
+.adm-danger-btn:hover { color: var(--sale) !important; border-color: var(--sale) !important; }
+
+@media (max-width: 640px) {
+  .adm-top-left { gap: 10px; }
+  .adm-drawer-head, .adm-drawer-body { padding-left: 16px; padding-right: 16px; }
+}

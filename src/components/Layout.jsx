@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { CATEGORIES, formatPrice } from '../data/products'
+import { FREE_SHIP } from '../data/shop'
 import useScrollReveal from '../hooks/useScrollReveal'
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon } from './Icons'
 
@@ -95,7 +96,7 @@ function Header() {
 
 function CartDrawer() {
   const { items, subtotal, updateQty, open, setOpen } = useCart()
-  const FREE_SHIP = 1499
+  const navigate = useNavigate()
   return (
     <>
       <div className={'drawer-overlay' + (open ? ' show' : '')} onClick={() => setOpen(false)} />
@@ -134,8 +135,8 @@ function CartDrawer() {
 
         <div className="drawer-foot">
           <div className="subtotal"><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
-          <p className="muted small">Shipping and discount codes calculated at checkout.</p>
-          <button className="btn-dark full" disabled={!items.length}>Proceed to checkout</button>
+          <p className="muted small">Delivery charges calculated at checkout.</p>
+          <button className="btn-dark full" disabled={!items.length} onClick={() => { setOpen(false); navigate('/checkout') }}>Proceed to checkout</button>
         </div>
       </aside>
     </>

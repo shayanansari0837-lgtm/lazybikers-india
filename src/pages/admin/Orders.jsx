@@ -1,0 +1,253 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { supabase } from '../../lib/supabase'
+import { formatPrice } from '../../data/products'
+import { ChatIcon, CloseIcon, SearchIcon, TrashIcon } from '../../components/Icons'
+
+const STATUSES = [
+  { value: 'new', label: 'New' },
+  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'shipped', label: 'Shipped' },
+  { value: 'delivered', label: 'Delivered' },
+  { value: 'cancelled', label: 'Cancelled' },
+]
+const statusLabel = (s) => STATUSES.find((x) => x.value === s)?.label || s
+
+const fmtDate = (iso) =>
+  new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+// Orders section of the admin dashboard.
+export default function Orders({ setToast, onCountNew }) {
+  const [orders, setOrders] = useState(null) // null = loading
+  const [loadError, setLoadError] = useState('')
+  const [status, setStatus] = useState('')
+  const [query, setQuery] = useState('')
+  const [openId, setOpenId] = useState(null)
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false })
+    if (error) {
+      setLoadError(
+        error.code === '42P01' || /does not exist|schema cache/i.test(error.message)
+          ? 'The orders table has not been created yet. Run supabase/orders.sql in Supabase → SQL Editor.'
+          : error.message,
+      )
+      setOrders([])
+      return
+    }
+    setLoadError('')
+    setOrders(data)
+  }, [])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data fetch
+    load()
+  }, [load])
+
+  useEffect(() => {
+    if (orders) onCountNew?.(orders.filter((o) => o.status === 'new').length)
+  }, [orders, onCountNew])
+
+  const stats = useMemo(() => {
+    const list = orders || []
+    const today = new Date().toDateString()
+    const active = list.filter((o) => o.status !== 'cancelled')
+    return {
+      newCount: list.filter((o) => o.status === 'new').length,
+      today: list.filter((o) => new Date(o.created_at).toDateString() === today).length,
+      toShip: list.filter((o) => o.status === 'confirmed').length,
+      value: active.reduce((n, o) => n + Number(o.total), 0),
+    }
+  }, [orders])
+
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return (orders || [])
+      .filter((o) => (status ? o.status === status : true))
+      .filter((o) => !q || [o.order_number, o.customer?.name, o.customer?.phone, o.customer?.city].join(' ').toLowerCase().includes(q))
+  }, [orders, status, query])
+
+  async function update(order, changes, message) {
+    const { data, error } = await supabase.from('orders').update(changes).eq('id', order.id).select('*')
+    if (error || !data?.length) return setToast('Could not update order: ' + (error?.message || 'no permission'))
+    setOrders((prev) => prev.map((o) => (o.id === order.id ? data[0] : o)))
+    if (message) setToast(message)
+  }
+
+  async function remove(order) {
+    if (!window.confirm(`Delete order ${order.order_number}?\n\nThis cannot be undone. To keep a record, set its status to "Cancelled" instead.`)) return
+    const { data, error } = await supabase.from('orders').delete().eq('id', order.id).select('id')
+    if (error || !data?.length) return setToast('Could not delete order: ' + (error?.message || 'no permission'))
+    setOrders((prev) => prev.filter((o) => o.id !== order.id))
+    setOpenId(null)
+    setToast(`Order ${order.order_number} deleted.`)
+  }
+
+  const open = orders?.find((o) => o.id === openId)
+
+  return (
+    <>
+      <div className="adm-head">
+        <div>
+          <h1>Orders</h1>
+          <p className="adm-muted">Orders placed by customers on the website.</p>
+        </div>
+        <button className="adm-btn adm-btn-ghost" onClick={() => { setOrders(null); load() }}>Refresh</button>
+      </div>
+
+      {loadError && <p className="adm-error">{loadError}</p>}
+
+      <div className="adm-stats">
+        <div className="adm-card adm-stat"><span>New orders</span><strong>{stats.newCount}</strong></div>
+        <div className="adm-card adm-stat"><span>Orders today</span><strong>{stats.today}</strong></div>
+        <div className="adm-card adm-stat"><span>Ready to ship</span><strong>{stats.toShip}</strong></div>
+        <div className="adm-card adm-stat"><span>Total value</span><strong>{formatPrice(stats.value)}</strong></div>
+      </div>
+
+      <div className="adm-card adm-table-card">
+        <div className="adm-toolbar">
+          <div className="adm-search">
+            <SearchIcon size={16} />
+            <input placeholder="Search by order no., name, phone or city" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">All statuses</option>
+            {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        </div>
+
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((o) => (
+                <tr key={o.id} className="adm-click" onClick={() => setOpenId(o.id)}>
+                  <td>
+                    <strong>{o.order_number}</strong>
+                    <span className="adm-muted adm-block">{fmtDate(o.created_at)}</span>
+                  </td>
+                  <td>
+                    {o.customer?.name}
+                    <span className="adm-muted adm-block">+91 {o.customer?.phone} · {o.customer?.city}</span>
+                  </td>
+                  <td>{o.items.reduce((n, i) => n + i.qty, 0)}</td>
+                  <td><strong>{formatPrice(o.total)}</strong></td>
+                  <td><span className={'adm-status-pill is-' + o.status}>{statusLabel(o.status)}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {orders === null && <p className="adm-empty">Loading orders…</p>}
+          {orders && list.length === 0 && !loadError && (
+            <p className="adm-empty">{orders.length ? 'No orders match your search.' : 'No orders yet. They will appear here when customers check out.'}</p>
+          )}
+        </div>
+      </div>
+
+      {open && <OrderDetail order={open} onClose={() => setOpenId(null)} onUpdate={update} onDelete={remove} />}
+    </>
+  )
+}
+
+function OrderDetail({ order: o, onClose, onUpdate, onDelete }) {
+  const c = o.customer || {}
+  const [note, setNote] = useState(o.admin_note || '')
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const address = [c.address1, c.address2, c.landmark && `Landmark: ${c.landmark}`, `${c.city}, ${c.state} – ${c.pincode}`].filter(Boolean)
+  const waText = encodeURIComponent(`Hi ${c.name}, thank you for your order ${o.order_number} (${formatPrice(o.total)}) at Lazy Bikers India.`)
+
+  return (
+    <div className="adm-drawer-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <aside className="adm-drawer" role="dialog" aria-label={`Order ${o.order_number}`}>
+        <div className="adm-drawer-head">
+          <div>
+            <h2>{o.order_number}</h2>
+            <p className="adm-muted">{fmtDate(o.created_at)}</p>
+          </div>
+          <button className="adm-icon-btn" onClick={onClose} aria-label="Close"><CloseIcon size={16} /></button>
+        </div>
+
+        <div className="adm-drawer-body">
+          <label className="adm-field">
+            <span>Order status</span>
+            <select value={o.status} onChange={(e) => onUpdate(o, { status: e.target.value }, `Order marked as ${statusLabel(e.target.value)}.`)}>
+              {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
+          </label>
+          <label className="adm-field">
+            <span>Payment</span>
+            <select value={o.payment_status} onChange={(e) => onUpdate(o, { payment_status: e.target.value }, 'Payment status updated.')}>
+              <option value="pending">Pending</option>
+              <option value="paid">Paid</option>
+              <option value="refunded">Refunded</option>
+            </select>
+          </label>
+
+          <h3>Customer</h3>
+          <div className="adm-info">
+            <p><strong>{c.name}</strong></p>
+            <p><a href={`tel:+91${c.phone}`}>+91 {c.phone}</a>{c.email && <> · <a href={`mailto:${c.email}`}>{c.email}</a></>}</p>
+            <div className="adm-contact-btns">
+              <a className="adm-btn adm-btn-ghost" href={`tel:+91${c.phone}`}>Call</a>
+              <a className="adm-btn adm-btn-ghost" href={`https://wa.me/91${c.phone}?text=${waText}`} target="_blank" rel="noreferrer"><ChatIcon size={16} /> WhatsApp</a>
+            </div>
+          </div>
+
+          <h3>Delivery address</h3>
+          <div className="adm-info">
+            {address.map((line) => <p key={line}>{line}</p>)}
+            {c.gstin && <p className="adm-gst">GSTIN: <strong>{c.gstin}</strong>{c.business && ` · ${c.business}`}</p>}
+          </div>
+
+          {c.note && (
+            <>
+              <h3>Customer note</h3>
+              <div className="adm-info adm-note">{c.note}</div>
+            </>
+          )}
+
+          <h3>Items</h3>
+          <ul className="adm-order-items">
+            {o.items.map((i, n) => (
+              <li key={n}>
+                {i.image ? <img src={i.image} alt="" /> : <span className="adm-noimg" />}
+                <div>
+                  <a href={`/product/${i.slug}`} target="_blank" rel="noreferrer">{i.name}</a>
+                  <span className="adm-muted">{i.variant ? `${i.variant} · ` : ''}{formatPrice(i.price)} × {i.qty}</span>
+                </div>
+                <strong>{formatPrice(i.price * i.qty)}</strong>
+              </li>
+            ))}
+          </ul>
+          <dl className="adm-order-totals">
+            <div><dt>Subtotal</dt><dd>{formatPrice(o.subtotal)}</dd></div>
+            <div><dt>Delivery</dt><dd>{Number(o.shipping) ? formatPrice(o.shipping) : 'FREE'}</dd></div>
+            <div className="adm-order-grand"><dt>Total</dt><dd>{formatPrice(o.total)}</dd></div>
+          </dl>
+
+          <label className="adm-field">
+            <span>Private note <small>only you can see this</small></span>
+            <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Courier: Delhivery, tracking no. 12345" />
+          </label>
+          <div className="adm-drawer-actions">
+            <button className="adm-btn adm-btn-dark" disabled={note === (o.admin_note || '')} onClick={() => onUpdate(o, { admin_note: note }, 'Note saved.')}>Save note</button>
+            <button className="adm-btn adm-btn-ghost adm-danger-btn" onClick={() => onDelete(o)}><TrashIcon size={15} /> Delete order</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  )
+}

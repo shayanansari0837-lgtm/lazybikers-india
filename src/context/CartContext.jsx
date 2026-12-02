@@ -44,11 +44,13 @@ export function CartProvider({ children }) {
     )
   }
 
+  const clearCart = () => setItems([])
+
   const count = items.reduce((n, i) => n + i.qty, 0)
   const subtotal = items.reduce((n, i) => n + i.qty * i.price, 0)
 
   return (
-    <CartContext.Provider value={{ items, count, subtotal, addItem, updateQty, open, setOpen }}>
+    <CartContext.Provider value={{ items, count, subtotal, addItem, updateQty, clearCart, open, setOpen }}>
       {children}
     </CartContext.Provider>
   )
