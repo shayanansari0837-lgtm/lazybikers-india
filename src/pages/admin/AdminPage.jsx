@@ -140,6 +140,45 @@ function Dashboard({ email }) {
       .sort((a, b) => b.id - a.id)
   }, [products, query, cat])
 
+  // Multi-select for deleting several products at once
+  const [selected, setSelected] = useState(() => new Set())
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const chosen = products.filter((p) => selected.has(p.id))
+  const allVisibleChosen = list.length > 0 && list.every((p) => selected.has(p.id))
+
+  function toggle(id) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  function toggleAllVisible() {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (allVisibleChosen) list.forEach((p) => next.delete(p.id))
+      else list.forEach((p) => next.add(p.id))
+      return next
+    })
+  }
+
+  async function removeSelected() {
+    if (!chosen.length) return
+    const names = chosen.slice(0, 8).map((p) => '• ' + p.name).join('\n') + (chosen.length > 8 ? `\n…and ${chosen.length - 8} more` : '')
+    const plural = chosen.length === 1 ? '' : 's'
+    if (!window.confirm(`Delete ${chosen.length} product${plural}?\n\n${names}\n\nThey will be removed from the website. This cannot be undone.`)) return
+    setBulkBusy(true)
+    const { data, error } = await supabase.from('products').delete().in('id', chosen.map((p) => p.id)).select('id')
+    setBulkBusy(false)
+    if (error) return setToast('Could not delete: ' + error.message)
+    if (!data?.length) return setToast('Could not delete: no permission (check the products table policies in Supabase).')
+    await reload()
+    setSelected(new Set())
+    setToast(`${data.length} product${data.length === 1 ? '' : 's'} deleted.`)
+  }
+
   async function remove(p) {
     if (!window.confirm(`Delete "${p.name}"?\n\nIt will be removed from the website. This cannot be undone.`)) return
     const { data, error } = await supabase.from('products').delete().eq('id', p.id).select('id')
@@ -223,10 +262,24 @@ function Dashboard({ email }) {
                 </select>
               </div>
 
+              {chosen.length > 0 && (
+                <div className="adm-bulk" role="region" aria-label="Selected products">
+                  <span><strong>{chosen.length}</strong> selected</span>
+                  <button className="adm-link" onClick={() => setSelected(new Set())}>Clear selection</button>
+                  <button className="adm-btn adm-btn-danger" onClick={removeSelected} disabled={bulkBusy}>
+                    <TrashIcon size={15} /> {bulkBusy ? 'Deleting…' : `Delete ${chosen.length} selected`}
+                  </button>
+                </div>
+              )}
+
               <div className="adm-table-wrap">
                 <table className="adm-table">
                   <thead>
                     <tr>
+                      <th className="adm-col-check">
+                        <input type="checkbox" checked={allVisibleChosen} onChange={toggleAllVisible}
+                          aria-label="Select all products shown" title="Select all products shown" />
+                      </th>
                       <th>Product</th>
                       <th>Category</th>
                       <th>Price</th>
@@ -239,7 +292,10 @@ function Dashboard({ email }) {
                     {list.map((p) => {
                       const off = p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0
                       return (
-                        <tr key={p.id}>
+                        <tr key={p.id} className={selected.has(p.id) ? 'adm-row-selected' : ''}>
+                          <td className="adm-col-check">
+                            <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Select ${p.name}`} />
+                          </td>
                           <td>
                             <div className="adm-prod">
                               {p.images[0] ? <img src={p.images[0]} alt="" /> : <span className="adm-noimg" />}

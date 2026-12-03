@@ -548,3 +548,23 @@
   .adm-seg { width: 100%; }
   .adm-seg button { flex: 1; padding: 7px 6px; }
 }
+
+/* Select several products */
+.adm-col-check { width: 44px; padding-right: 0 !important; }
+.adm-col-check input { width: 17px; height: 17px; accent-color: var(--ink); cursor: pointer; vertical-align: middle; }
+.adm-row-selected, .adm-table tbody tr.adm-row-selected:hover { background: #f6efe6; }
+.adm-bulk {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+}
+.adm-bulk .adm-link { color: rgba(255, 255, 255, 0.75); text-decoration: underline; }
+.adm-bulk .adm-link:hover { color: #fff; }
+.adm-bulk .adm-btn { margin-left: auto; padding: 8px 14px; font-size: 13px; }
+.adm-btn-danger { background: var(--sale); color: #fff; }
+.adm-btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
