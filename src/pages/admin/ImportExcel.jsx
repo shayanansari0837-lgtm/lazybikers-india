@@ -13,9 +13,23 @@ export default function ImportExcel({ products, onCancel, onDone }) {
   const [fileName, setFileName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
+  const [skipped, setSkipped] = useState(() => new Set()) // Excel row numbers the admin unticked
   const fileRef = useRef(null)
 
   const ready = rows?.filter((r) => !r.errors.length) || []
+  const toAdd = ready.filter((r) => !skipped.has(r.line))
+  const allTicked = ready.length > 0 && toAdd.length === ready.length
+
+  function toggleRow(line) {
+    setSkipped((prev) => {
+      const next = new Set(prev)
+      if (next.has(line)) next.delete(line)
+      else next.add(line)
+      return next
+    })
+  }
+
+  const toggleAll = () => setSkipped(allTicked ? new Set(ready.map((r) => r.line)) : new Set())
   const bad = rows?.filter((r) => r.errors.length) || []
 
   async function onTemplate() {
@@ -32,6 +46,7 @@ export default function ImportExcel({ products, onCancel, onDone }) {
     if (!file) return
     setError('')
     setRows(null)
+    setSkipped(new Set())
     if (!/\.xlsx$/i.test(file.name)) {
       setError('Please choose an Excel file ending in .xlsx (in Excel: File → Save As → Excel Workbook).')
       return
@@ -50,13 +65,13 @@ export default function ImportExcel({ products, onCancel, onDone }) {
   }
 
   async function runImport() {
-    if (!ready.length) return
-    setBusy(`Adding ${ready.length} products…`)
+    if (!toAdd.length) return
+    setBusy(`Adding ${toAdd.length} products…`)
     setError('')
 
     let nextId = Math.max(0, ...products.map((p) => Number(p.id) || 0)) + 1
     const taken = new Set(products.map((p) => p.slug))
-    const records = ready.map(({ product }) => {
+    const records = toAdd.map(({ product }) => {
       const base = slugify(product.name) || 'product'
       let slug = base
       for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`
@@ -128,14 +143,15 @@ export default function ImportExcel({ products, onCancel, onDone }) {
             <div>
               <strong>{fileName}</strong>
               <p className="adm-muted">
-                <span className="adm-ok">{ready.length} ready</span>
+                <span className="adm-ok">{toAdd.length} of {ready.length} ready selected</span>
                 {bad.length > 0 && <> · <span className="adm-bad">{bad.length} with problems (will be skipped)</span></>}
               </p>
             </div>
-            <button type="button" className="adm-btn adm-btn-accent" onClick={runImport} disabled={!ready.length || Boolean(busy)}>
-              {busy && rows ? busy : `Add ${ready.length} product${ready.length === 1 ? '' : 's'}`}
+            <button type="button" className="adm-btn adm-btn-accent" onClick={runImport} disabled={!toAdd.length || Boolean(busy)}>
+              {busy && rows ? busy : `Add ${toAdd.length} product${toAdd.length === 1 ? '' : 's'}`}
             </button>
           </div>
+          <p className="adm-hint adm-import-tip">Untick any product you don't want to add — only ticked products will be added.</p>
           {bad.length > 0 && (
             <p className="adm-hint adm-import-tip">Fix the rows marked in red in Excel, save, and upload the file again. Rows already added will show “already exists”.</p>
           )}
@@ -144,6 +160,10 @@ export default function ImportExcel({ products, onCancel, onDone }) {
             <table className="adm-table">
               <thead>
                 <tr>
+                  <th className="adm-col-check">
+                    <input type="checkbox" checked={allTicked} onChange={toggleAll} disabled={!ready.length}
+                      aria-label="Select all ready products" title="Select all ready products" />
+                  </th>
                   <th>Row</th>
                   <th>Product</th>
                   <th>Category</th>
@@ -154,7 +174,11 @@ export default function ImportExcel({ products, onCancel, onDone }) {
               </thead>
               <tbody>
                 {rows.map(({ line, product: p, errors }) => (
-                  <tr key={line} className={errors.length ? 'adm-row-bad' : ''}>
+                  <tr key={line} className={errors.length ? 'adm-row-bad' : skipped.has(line) ? 'adm-row-skipped' : ''}>
+                    <td className="adm-col-check">
+                      <input type="checkbox" checked={!errors.length && !skipped.has(line)} disabled={errors.length > 0}
+                        onChange={() => toggleRow(line)} aria-label={`Add ${p.name || 'row ' + line}`} />
+                    </td>
                     <td className="adm-muted">{line}</td>
                     <td>
                       <div className="adm-prod">
@@ -175,7 +199,7 @@ export default function ImportExcel({ products, onCancel, onDone }) {
                       {errors.length ? (
                         <ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul>
                       ) : (
-                        <span className="adm-ok">✓ Ready</span>
+                        skipped.has(line) ? <span className="adm-muted">Will not be added</span> : <span className="adm-ok">✓ Ready</span>
                       )}
                     </td>
                   </tr>

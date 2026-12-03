@@ -568,3 +568,5 @@
 .adm-bulk .adm-btn { margin-left: auto; padding: 8px 14px; font-size: 13px; }
 .adm-btn-danger { background: var(--sale); color: #fff; }
 .adm-btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
+.adm-row-skipped td:not(.adm-col-check) { opacity: 0.45; }
+.adm-row-bad .adm-col-check input { cursor: not-allowed; }
