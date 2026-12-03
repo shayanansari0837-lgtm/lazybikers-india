@@ -346,6 +346,16 @@ a { color: inherit; }
   box-shadow: none !important;
   transform: none !important;
 }
+/* Standard card with a background-free photo: show the whole product on a soft
+   backdrop; the real photo fades in on hover. */
+.pcard:not(.pcard-blend).has-cutout .pcard-media { background: radial-gradient(circle at 50% 45%, var(--card) 0%, var(--surface) 75%); }
+.pcard:not(.pcard-blend).has-cutout .pcard-cut {
+  object-fit: contain;
+  padding: 9% 7%;
+  filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.10));
+}
+.pcard:not(.pcard-blend).has-cutout:hover .pcard-cut { opacity: 0; }
+
 .pcard-blend .pcard-media {
   background: transparent;      /* works on white and grey sections alike */
   aspect-ratio: 3 / 2;          /* matches typical product photo shape */

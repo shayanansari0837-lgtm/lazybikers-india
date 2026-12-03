@@ -27,6 +27,7 @@ function toForm(p) {
     offer: p?.offer || '',
     tags: p?.tags || [],
     images: p?.images || [],
+    cutout: p?.cutout || '',
     hasVariant: Boolean(p?.variant),
     variantLabel: p?.variant?.label || 'Frame Size',
     variantOptions: p?.variant?.options || [],
@@ -46,6 +47,7 @@ export default function ProductForm({ product, products, onCancel, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const fileRef = useRef(null)
+  const cutRef = useRef(null)
 
   const set = (key, value) => setF((prev) => ({ ...prev, [key]: value }))
 
@@ -105,6 +107,21 @@ export default function ProductForm({ product, products, onCancel, onSaved }) {
     if (fileRef.current) fileRef.current.value = ''
   }
 
+  async function uploadCutout(file) {
+    if (cutRef.current) cutRef.current.value = ''
+    if (!file) return
+    if (!/^image\/(png|webp)$/.test(file.type)) return setError('The background-free photo must be a PNG or WebP file (JPG files cannot be transparent).')
+    if (file.size > 5 * 1024 * 1024) return setError('The background-free photo is bigger than 5 MB. Please use a smaller file.')
+    setError('')
+    setUploading('Uploading background-free photo…')
+    const ext = file.type === 'image/png' ? 'png' : 'webp'
+    const path = `cutouts/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+    const { error } = await supabase.storage.from(BUCKET).upload(path, file, { cacheControl: '31536000', contentType: file.type })
+    setUploading('')
+    if (error) return setError('Upload failed: ' + error.message)
+    set('cutout', supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl)
+  }
+
   /* ----- specs ----- */
   const setSpec = (i, key, value) => set('specs', f.specs.map((s, j) => (j === i ? { ...s, [key]: value } : s)))
 
@@ -123,6 +140,7 @@ export default function ProductForm({ product, products, onCancel, onSaved }) {
       offer: f.offer.trim() || null,
       tags: f.tags,
       images: f.images,
+      cutout: f.cutout || null,
       variant: f.hasVariant && f.variantOptions.length ? { label: f.variantLabel.trim() || 'Size', options: f.variantOptions } : null,
       description: f.description.trim(),
       features: f.features.split('\n').map((s) => s.trim()).filter(Boolean),
@@ -276,6 +294,29 @@ export default function ProductForm({ product, products, onCancel, onSaved }) {
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addImageUrl() } }} />
                 <button type="button" className="adm-btn adm-btn-ghost" onClick={addImageUrl}>Add</button>
               </div>
+            </div>
+          </section>
+
+          {/* Background-free photo */}
+          <section className="adm-card adm-section">
+            <h2>Background-free photo <small className="adm-muted">optional</small></h2>
+            <p className="adm-hint">
+              Shown on product cards across the website. When a customer hovers, the normal photo appears.
+              Upload a <strong>PNG</strong> with a transparent background — you can make one free with remove.bg, Canva or the Photoroom app.
+            </p>
+            <div className="adm-cutout-row">
+              {f.cutout ? (
+                <div className="adm-cutout">
+                  <img src={f.cutout} alt="Background-free photo" />
+                  <button type="button" onClick={() => set('cutout', '')} aria-label="Remove background-free photo"><CloseIcon size={15} /></button>
+                </div>
+              ) : (
+                <div className="adm-cutout adm-cutout-empty">No background-free photo — the normal photo is used.</div>
+              )}
+              <button type="button" className="adm-btn adm-btn-ghost" onClick={() => cutRef.current?.click()} disabled={Boolean(uploading)}>
+                <UploadIcon size={16} /> {f.cutout ? 'Replace' : 'Upload PNG'}
+              </button>
+              <input ref={cutRef} type="file" accept="image/png,image/webp" hidden onChange={(e) => uploadCutout(e.target.files[0])} />
             </div>
           </section>
 

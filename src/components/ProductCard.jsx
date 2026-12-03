@@ -3,14 +3,16 @@ import { useCart } from '../context/CartContext'
 import { averageRating, cutoutFor, formatPrice } from '../data/products'
 import StarRating from './StarRating'
 
-// variant="blend": no frame; shows the background-removed cutout, and the
-// real photo when hovered. Other cards swap to the second photo on hover.
+// Cards show the background-free photo (product.cutout) when there is one, and
+// swap to a real photo on hover: the 2nd photo, or the 1st if there is only one.
+// variant="blend": frameless card used in the home page rows.
 export default function ProductCard({ product, variant }) {
   const { addItem } = useCart()
   const blend = variant === 'blend'
-  const cutout = blend ? cutoutFor(product) : null
+  const cutout = cutoutFor(product)
+  const photo = product.images[0]
   // [default image, hover image]
-  const [mainImg, hoverImg] = cutout ? [cutout, product.images[0]] : [product.images[0], product.images[1]]
+  const [mainImg, hoverImg] = cutout ? [cutout, product.images[1] || photo] : [photo, product.images[1]]
   const rating = averageRating(product.reviews)
   const off = Math.round((1 - product.price / product.mrp) * 100)
   const badge = product.tags.includes('bestseller') ? 'Best Seller' : product.tags.includes('new') ? 'New' : null

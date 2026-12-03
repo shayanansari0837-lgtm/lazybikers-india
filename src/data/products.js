@@ -81,8 +81,10 @@ export function cutoutForImage(url) {
   return CUTOUTS[url] || null
 }
 
+// Background-free photo for a product card: the one saved in the admin
+// (product.cutout), else a built-in one for the first photo.
 export function cutoutFor(product) {
-  return cutoutForImage(product.images[0])
+  return product.cutout || cutoutForImage(product.images?.[0])
 }
 
 export const CATEGORIES = [
@@ -802,6 +804,7 @@ export function normalizeProduct(p) {
     price,
     mrp: Number(p.mrp) || price,
     stock: p.stock == null ? null : Number(p.stock),
+    cutout: typeof p.cutout === 'string' && p.cutout.trim() ? p.cutout.trim() : null,
     offer: typeof p.offer === 'string' && p.offer.trim() ? p.offer.trim() : null,
     tags: Array.isArray(p.tags) ? p.tags : [],
     images: Array.isArray(p.images) ? p.images.filter(Boolean) : [],

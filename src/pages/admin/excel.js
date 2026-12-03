@@ -22,6 +22,7 @@ export const COLUMNS = [
     width: 34,
     help: i === 0 ? 'Link of the main photo (starts with https://)' : i === 1 ? 'Link of the hover photo (different angle)' : 'Optional extra photo link',
   })),
+  { key: 'cutout', title: 'Background-free image', width: 34, help: 'Optional link of a transparent PNG shown on product cards (normal photo shows on hover)' },
   { key: 'optionName', title: 'Option name', width: 14, help: 'Optional, e.g. Frame Size, Size, Colour' },
   { key: 'options', title: 'Options', width: 28, help: 'Choices separated by commas, e.g. S (50cm), M (54cm), L (58cm)' },
   { key: 'description', title: 'Description', width: 40, help: 'A short paragraph about the product' },
@@ -160,6 +161,8 @@ export async function parseExcel(file, existing) {
     else if (mrpRaw != null && price > 0 && mrpRaw > 0 && mrpRaw < price) errors.push('MRP is lower than the price')
     if (stockRaw != null && !(stockRaw >= 0)) errors.push('Stock must be a number')
     if (!images.length) errors.push('Image 1 (photo link) is missing')
+    const cutout = clean(r.cutout)
+    if (cutout && !/^https?:\/\//i.test(cutout)) errors.push('Background-free image link must start with https://')
     images.forEach((u) => { if (!/^https?:\/\//i.test(u)) errors.push(`Image link "${u.slice(0, 40)}" must start with https://`) })
     tagWords.forEach((t) => { if (!findTag(t)) errors.push(`Unknown tag "${t}" (use bestseller, new or sport)`) })
     if (clean(r.optionName) && !options.length) errors.push('Option name is filled but Options are empty')
@@ -180,6 +183,7 @@ export async function parseExcel(file, existing) {
         offer: clean(r.offer) || null,
         tags,
         images,
+        cutout: cutout || null,
         variant: options.length ? { label: clean(r.optionName) || 'Size', options } : null,
         description: clean(r.description),
         features: splitList(r.features, /[|\n]/),
