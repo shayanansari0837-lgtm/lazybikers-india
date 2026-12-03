@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useProducts } from '../../context/ProductsContext'
 import { CATEGORIES, formatPrice } from '../../data/products'
-import { CloseIcon, EditIcon, EyeIcon, LogoutIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from '../../components/Icons'
+import { CloseIcon, EditIcon, EyeIcon, EyeOffIcon, LogoutIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from '../../components/Icons'
 import ImportExcel from './ImportExcel'
 import Orders from './Orders'
 import ProductForm from './ProductForm'
@@ -40,6 +40,25 @@ export default function AdminPage() {
   return <Dashboard email={session.user.email} />
 }
 
+/* ---------------- Password box with show / hide button ---------------- */
+
+function PasswordInput({ value, onChange, ...rest }) {
+  const [show, setShow] = useState(false)
+  return (
+    <div className="adm-password">
+      <input type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
+      <button
+        type="button"
+        onClick={() => setShow((v) => !v)}
+        aria-label={show ? 'Hide password' : 'Show password'}
+        title={show ? 'Hide password' : 'Show password'}
+      >
+        {show ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+      </button>
+    </div>
+  )
+}
+
 /* ---------------- Login ---------------- */
 
 function Login() {
@@ -70,7 +89,7 @@ function Login() {
         </label>
         <label className="adm-field">
           <span>Password</span>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" required />
         </label>
 
         {error && <p className="adm-error">{error}</p>}
@@ -298,11 +317,11 @@ function PasswordDialog({ onClose, onDone }) {
         </div>
         <label className="adm-field">
           <span>New password</span>
-          <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" autoFocus />
+          <PasswordInput value={pw} onChange={setPw} autoComplete="new-password" autoFocus />
         </label>
         <label className="adm-field">
           <span>Type it again</span>
-          <input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />
+          <PasswordInput value={pw2} onChange={setPw2} autoComplete="new-password" />
         </label>
         {error && <p className="adm-error">{error}</p>}
         <div className="adm-modal-actions">

@@ -470,3 +470,23 @@
   cursor: pointer;
 }
 .adm-cutout-empty { background: var(--bg); color: var(--muted); font-size: 12px; text-align: center; padding: 10px; }
+
+/* Password field with show / hide button */
+.adm-password { position: relative; }
+.adm-login .adm-password input, .adm .adm-password input { padding-right: 44px; }
+.adm-password button {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.adm-password button:hover { color: var(--ink); background: var(--surface); }
