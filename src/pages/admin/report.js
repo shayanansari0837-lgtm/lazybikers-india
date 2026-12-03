@@ -138,3 +138,93 @@ export async function downloadOrdersReport(orders, { range, label, status }) {
 
   return fileName
 }
+
+/* ---------------- Carts report ---------------- */
+
+export function filterCarts(carts, range, status) {
+  return carts
+    .filter((c) => (status ? c.status === status : true))
+    .filter((c) => {
+      if (!range) return true
+      const t = new Date(c.updated_at)
+      return t >= range.from && t < range.to
+    })
+    .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
+}
+
+const CART_STATUS = { browsing: 'Browsing', checkout: 'Checkout started' }
+
+export async function downloadCartsReport(carts, { range, label, status }) {
+  const value = carts.reduce((n, c) => n + Number(c.value), 0)
+  const withPhone = carts.filter((c) => c.contact?.phone)
+
+  const wanted = new Map()
+  for (const c of carts) {
+    for (const i of c.items) {
+      const w = wanted.get(i.id) || { name: i.name, carts: 0, qty: 0, value: 0 }
+      w.carts += 1
+      w.qty += i.qty
+      w.value += i.price * i.qty
+      wanted.set(i.id, w)
+    }
+  }
+  const top = [...wanted.values()].sort((a, b) => b.carts - a.carts || b.qty - a.qty).slice(0, 10)
+
+  const period = range ? `${ymd(range.from)} to ${ymd(new Date(range.to.getTime() - 86400000))}` : 'All saved carts'
+  const summary = [
+    [{ value: 'Lazy Bikers India — Carts report (not ordered yet)', fontWeight: 'bold', fontSize: 14 }, ''],
+    ['Last active', `${label} (${period})`],
+    ['Status filter', status ? CART_STATUS[status] : 'All'],
+    ['Downloaded on', { value: new Date(), type: Date, format: 'dd-mmm-yyyy hh:mm' }],
+    ['', ''],
+    [head('Overview'), head('')],
+    ['Carts', carts.length],
+    ['Checkout started (with phone number)', withPhone.length],
+    ['Browsing only (no contact details)', carts.length - withPhone.length],
+    ['Total value in carts', money(value)],
+    ['Average cart value', money(carts.length ? value / carts.length : 0)],
+    ['', ''],
+    [head('Most wanted products'), head('In carts'), head('Units'), head('Value')],
+    ...(top.length ? top.map((t) => [t.name, t.carts, t.qty, money(t.value)]) : [['No carts in this period', '', '', '']]),
+  ]
+
+  const label4 = (c) => c.contact?.name || 'Visitor #' + c.visitor_id.slice(0, 4).toUpperCase()
+  const cartCols = ['Customer', 'Phone', 'Email', 'City', 'Status', 'Products', 'Items', 'Cart value', 'Last active', 'First added']
+  const cartRows = carts.map((c) => [
+    label4(c), c.contact?.phone ? '+91 ' + c.contact.phone : '', c.contact?.email || '', c.contact?.city || '',
+    CART_STATUS[c.status] || c.status,
+    c.items.map((i) => `${i.name}${i.variant ? ` (${i.variant})` : ''} ×${i.qty}`).join(', '),
+    c.item_count, money(c.value), when(c.updated_at), when(c.created_at),
+  ])
+
+  const itemCols = ['Customer', 'Phone', 'Product', 'Option', 'Qty', 'Price', 'Line total', 'Last active']
+  const itemRows = carts.flatMap((c) =>
+    c.items.map((i) => [
+      label4(c), c.contact?.phone ? '+91 ' + c.contact.phone : '', i.name, i.variant || '', i.qty,
+      money(i.price), money(i.price * i.qty), when(c.updated_at),
+    ]),
+  )
+
+  const empty = (cols) => [cols.map((c, n) => (n === 0 ? 'No carts in this period' : ''))]
+  const fileName = range
+    ? `lazy-bikers-carts-${ymd(range.from)}-to-${ymd(new Date(range.to.getTime() - 86400000))}.xlsx`
+    : `lazy-bikers-carts-all-${ymd(new Date())}.xlsx`
+
+  await writeXlsxFile([
+    { sheet: 'Summary', data: summary, columns: [{ width: 40 }, { width: 34 }, { width: 10 }, { width: 14 }] },
+    {
+      sheet: 'Carts',
+      data: [cartCols.map(head), ...(cartRows.length ? cartRows : empty(cartCols))],
+      columns: [22, 16, 26, 16, 18, 50, 7, 12, 18, 18].map((width) => ({ width })),
+      stickyRowsCount: 1,
+    },
+    {
+      sheet: 'Items',
+      data: [itemCols.map(head), ...(itemRows.length ? itemRows : empty(itemCols))],
+      columns: [22, 16, 36, 16, 6, 12, 12, 18].map((width) => ({ width })),
+      stickyRowsCount: 1,
+    },
+  ]).toFile(fileName)
+
+  return fileName
+}

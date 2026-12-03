@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { formatPrice } from '../../data/products'
-import { ChatIcon, TrashIcon } from '../../components/Icons'
+import { ChatIcon, CloseIcon, TrashIcon } from '../../components/Icons'
+import { downloadCartsReport, filterCarts, rangeFor, ymd } from './report'
 
 function timeAgo(iso) {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
@@ -20,6 +21,7 @@ export default function Carts({ setToast }) {
   const [carts, setCarts] = useState(null) // null = loading
   const [loadError, setLoadError] = useState('')
   const [filter, setFilter] = useState('') // '' | 'checkout' | 'browsing'
+  const [showReport, setShowReport] = useState(false)
 
   const load = useCallback(async () => {
     const [{ data, error }, { data: orders }] = await Promise.all([
@@ -93,7 +95,10 @@ export default function Carts({ setToast }) {
           <h1>Carts</h1>
           <p className="adm-muted">Products visitors added to their cart but haven't ordered yet. Carts older than 30 days are removed automatically.</p>
         </div>
-        <button className="adm-btn adm-btn-ghost" onClick={() => { setCarts(null); load() }}>Refresh</button>
+        <div className="adm-head-actions">
+          <button className="adm-btn adm-btn-ghost" onClick={() => { setCarts(null); load() }}>Refresh</button>
+          <button className="adm-btn adm-btn-dark" onClick={() => setShowReport(true)} disabled={!carts}>Download report</button>
+        </div>
       </div>
 
       {loadError && <p className="adm-error">{loadError}</p>}
@@ -107,6 +112,11 @@ export default function Carts({ setToast }) {
           <strong className="adm-stat-text">{wanted[0] ? wanted[0].name : '—'}</strong>
         </div>
       </div>
+
+      {showReport && carts && (
+        <CartsReportDialog carts={carts} onClose={() => setShowReport(false)}
+          onDone={(name) => { setShowReport(false); setToast('Report downloaded: ' + name) }} />
+      )}
 
       <div className="adm-carts-grid">
         <div className="adm-card adm-table-card">
@@ -201,6 +211,89 @@ function CartRow({ cart: c, onRemove }) {
           <span className="adm-muted">No contact details — this visitor hasn't reached checkout.</span>
         )}
         <button className="adm-icon-btn adm-danger" title="Remove from list" onClick={onRemove}><TrashIcon size={16} /></button>
+      </div>
+    </div>
+  )
+}
+
+const RANGES = [
+  ['today', 'Today'],
+  ['week', 'This week'],
+  ['month', 'This month'],
+  ['lastMonth', 'Last month'],
+  ['custom', 'Choose dates'],
+  ['all', 'All carts'],
+]
+
+function CartsReportDialog({ carts, onClose, onDone }) {
+  const [kind, setKind] = useState('all')
+  const [from, setFrom] = useState(() => ymd(new Date(new Date().getFullYear(), new Date().getMonth(), 1)))
+  const [to, setTo] = useState(() => ymd(new Date()))
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const range = rangeFor(kind, from, to)
+  const badDates = kind === 'custom' && (!range || range.from >= range.to)
+  const picked = badDates ? [] : filterCarts(carts, range, status)
+
+  async function download() {
+    setBusy(true)
+    setError('')
+    try {
+      const label = RANGES.find(([k]) => k === kind)[1]
+      onDone(await downloadCartsReport(picked, { range, label, status }))
+    } catch (e) {
+      setError('Could not create the report: ' + e.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="adm-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="adm-card adm-modal adm-report" role="dialog" aria-label="Download carts report">
+        <div className="adm-modal-head">
+          <h2>Download carts report</h2>
+          <button type="button" className="adm-icon-btn" onClick={onClose} aria-label="Close"><CloseIcon size={16} /></button>
+        </div>
+
+        <div className="adm-field">
+          <span>Carts last active</span>
+          <div className="adm-range">
+            {RANGES.map(([k, l]) => (
+              <button key={k} type="button" className={kind === k ? 'active' : ''} onClick={() => setKind(k)}>{l}</button>
+            ))}
+          </div>
+        </div>
+
+        {kind === 'custom' && (
+          <div className="adm-row">
+            <label className="adm-field"><span>From</span><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label className="adm-field"><span>To</span><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
+          </div>
+        )}
+
+        <label className="adm-field">
+          <span>Customers</span>
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">All carts</option>
+            <option value="checkout">Checkout started (with phone number)</option>
+            <option value="browsing">Browsing only (no contact details)</option>
+          </select>
+        </label>
+
+        <p className="adm-hint">
+          {badDates ? 'Please choose a valid From and To date.'
+            : <><strong>{picked.length}</strong> cart{picked.length === 1 ? '' : 's'} will be in the report. The Excel file has 3 sheets: Summary, Carts and Items.</>}
+        </p>
+        {error && <p className="adm-error">{error}</p>}
+
+        <div className="adm-modal-actions">
+          <button type="button" className="adm-btn adm-btn-ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="adm-btn adm-btn-dark" onClick={download} disabled={busy || badDates}>
+            {busy ? 'Preparing…' : 'Download Excel'}
+          </button>
+        </div>
       </div>
     </div>
   )
