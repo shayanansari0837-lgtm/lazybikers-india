@@ -38,7 +38,7 @@ function validate(f) {
 }
 
 export default function Checkout() {
-  const { items, subtotal, setOpen, clearCart } = useCart()
+  const { items, subtotal, setOpen, clearCart, saveContact } = useCart()
   const [f, setF] = useState(loadSaved)
   const [errors, setErrors] = useState({})
   const [pinState, setPinState] = useState('') // '', 'loading', 'found', 'notfound'
@@ -55,6 +55,16 @@ export default function Checkout() {
     document.title = 'Checkout | Lazy Bikers India'
     setOpen(false)
   }, [setOpen])
+
+  // Once a valid phone number is typed, save it with the cart so the shop can
+  // help if the customer doesn't finish (the form tells them we may contact them).
+  const contactKey = /^[6-9]\d{9}$/.test(f.phone) ? [f.name.trim(), f.phone, f.email.trim(), f.city.trim()].join('|') : ''
+  useEffect(() => {
+    if (!contactKey || placed) return
+    const [name, phone, email, city] = contactKey.split('|')
+    const t = setTimeout(() => saveContact({ name, phone, email, city }), 1200)
+    return () => clearTimeout(t)
+  }, [contactKey, placed, saveContact])
 
   // Remember the customer's details on this device so they don't retype them.
   useEffect(() => {
@@ -183,7 +193,7 @@ export default function Checkout() {
                   <input name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="10-digit number"
                     value={f.phone} onChange={(e) => set('phone', e.target.value.replace(/\D/g, '').slice(0, 10))} />
                 </div>
-                {errors.phone ? <em>{errors.phone}</em> : <small>We'll call or WhatsApp you about delivery</small>}
+                {errors.phone ? <em>{errors.phone}</em> : <small>We may call or WhatsApp you about your cart or order</small>}
               </label>
               {field('email', 'Email (optional)', { type: 'email', autoComplete: 'email', placeholder: 'you@example.com' }, 'For your order receipt')}
             </div>

@@ -5,6 +5,7 @@ import { useProducts } from '../../context/ProductsContext'
 import { CATEGORIES, formatPrice } from '../../data/products'
 import { CloseIcon, EditIcon, EyeIcon, EyeOffIcon, LogoutIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from '../../components/Icons'
 import ImportExcel from './ImportExcel'
+import Carts from './Carts'
 import Orders from './Orders'
 import ProductForm from './ProductForm'
 import './Admin.css'
@@ -109,7 +110,7 @@ function Dashboard({ email }) {
   const [cat, setCat] = useState('')
   const [toast, setToast] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [section, setSection] = useState('products') // 'products' | 'orders'
+  const [section, setSection] = useState('products') // 'products' | 'orders' | 'carts'
   const [newOrders, setNewOrders] = useState(0)
 
   // Count new orders for the badge on the Orders tab.
@@ -168,6 +169,7 @@ function Dashboard({ email }) {
               <button className={section === 'orders' ? 'active' : ''} onClick={() => { setSection('orders'); setView(null) }}>
                 Orders {newOrders > 0 && <b>{newOrders}</b>}
               </button>
+              <button className={section === 'carts' ? 'active' : ''} onClick={() => { setSection('carts'); setView(null) }}>Carts</button>
             </nav>
           </div>
           <div className="adm-top-actions">
@@ -181,6 +183,8 @@ function Dashboard({ email }) {
       <main className="adm-main">
         {section === 'orders' ? (
           <Orders setToast={setToast} onCountNew={setNewOrders} />
+        ) : section === 'carts' ? (
+          <Carts setToast={setToast} />
         ) : view?.import ? (
           <ImportExcel products={products} onCancel={() => setView(null)} onDone={onSaved} />
         ) : view ? (
