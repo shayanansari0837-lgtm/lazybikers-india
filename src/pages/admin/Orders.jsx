@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { formatPrice } from '../../data/products'
 import { ChatIcon, CloseIcon, SearchIcon, TrashIcon } from '../../components/Icons'
+import { downloadOrdersReport, filterOrders, rangeFor, ymd } from './report'
 
 const STATUSES = [
   { value: 'new', label: 'New' },
@@ -22,6 +23,7 @@ export default function Orders({ setToast, onCountNew }) {
   const [status, setStatus] = useState('')
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState(null)
+  const [showReport, setShowReport] = useState(false)
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false })
@@ -91,7 +93,10 @@ export default function Orders({ setToast, onCountNew }) {
           <h1>Orders</h1>
           <p className="adm-muted">Orders placed by customers on the website.</p>
         </div>
-        <button className="adm-btn adm-btn-ghost" onClick={() => { setOrders(null); load() }}>Refresh</button>
+        <div className="adm-head-actions">
+          <button className="adm-btn adm-btn-ghost" onClick={() => { setOrders(null); load() }}>Refresh</button>
+          <button className="adm-btn adm-btn-dark" onClick={() => setShowReport(true)} disabled={!orders}>Download report</button>
+        </div>
       </div>
 
       {loadError && <p className="adm-error">{loadError}</p>}
@@ -151,6 +156,10 @@ export default function Orders({ setToast, onCountNew }) {
         </div>
       </div>
 
+      {showReport && orders && (
+        <ReportDialog orders={orders} onClose={() => setShowReport(false)}
+          onDone={(name) => { setShowReport(false); setToast(`Report downloaded: ${name}`) }} />
+      )}
       {open && <OrderDetail order={open} onClose={() => setOpenId(null)} onUpdate={update} onDelete={remove} />}
     </>
   )
@@ -248,6 +257,88 @@ function OrderDetail({ order: o, onClose, onUpdate, onDelete }) {
           </div>
         </div>
       </aside>
+    </div>
+  )
+}
+
+const RANGES = [
+  ['today', 'Today'],
+  ['week', 'This week'],
+  ['month', 'This month'],
+  ['lastMonth', 'Last month'],
+  ['custom', 'Choose dates'],
+  ['all', 'All orders'],
+]
+
+function ReportDialog({ orders, onClose, onDone }) {
+  const [kind, setKind] = useState('month')
+  const [from, setFrom] = useState(() => ymd(new Date(new Date().getFullYear(), new Date().getMonth(), 1)))
+  const [to, setTo] = useState(() => ymd(new Date()))
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const range = rangeFor(kind, from, to)
+  const badDates = kind === 'custom' && (!range || range.from >= range.to)
+  const picked = badDates ? [] : filterOrders(orders, range, status)
+
+  async function download() {
+    setBusy(true)
+    setError('')
+    try {
+      const label = RANGES.find(([k]) => k === kind)[1]
+      onDone(await downloadOrdersReport(picked, { range, label, status }))
+    } catch (e) {
+      setError('Could not create the report: ' + e.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="adm-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="adm-card adm-modal adm-report" role="dialog" aria-label="Download orders report">
+        <div className="adm-modal-head">
+          <h2>Download orders report</h2>
+          <button type="button" className="adm-icon-btn" onClick={onClose} aria-label="Close"><CloseIcon size={16} /></button>
+        </div>
+
+        <div className="adm-field">
+          <span>Which orders?</span>
+          <div className="adm-range">
+            {RANGES.map(([k, l]) => (
+              <button key={k} type="button" className={kind === k ? 'active' : ''} onClick={() => setKind(k)}>{l}</button>
+            ))}
+          </div>
+        </div>
+
+        {kind === 'custom' && (
+          <div className="adm-row">
+            <label className="adm-field"><span>From</span><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label className="adm-field"><span>To</span><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
+          </div>
+        )}
+
+        <label className="adm-field">
+          <span>Status</span>
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">All statuses</option>
+            {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        </label>
+
+        <p className="adm-hint">
+          {badDates ? 'Please choose a valid From and To date.'
+            : <><strong>{picked.length}</strong> order{picked.length === 1 ? '' : 's'} will be in the report. The Excel file has 3 sheets: Summary, Orders and Items.</>}
+        </p>
+        {error && <p className="adm-error">{error}</p>}
+
+        <div className="adm-modal-actions">
+          <button type="button" className="adm-btn adm-btn-ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="adm-btn adm-btn-dark" onClick={download} disabled={busy || badDates}>
+            {busy ? 'Preparing…' : 'Download Excel'}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

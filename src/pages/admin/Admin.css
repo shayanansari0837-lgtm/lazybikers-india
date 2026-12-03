@@ -570,3 +570,20 @@
 .adm-btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
 .adm-row-skipped td:not(.adm-col-check) { opacity: 0.45; }
 .adm-row-bad .adm-col-check input { cursor: not-allowed; }
+
+/* Orders report dialog */
+.adm-report { max-width: 480px; }
+.adm-range { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-range button {
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--card);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.adm-range button:hover { border-color: var(--ink); }
+.adm-range button.active { background: var(--ink); border-color: var(--ink); color: #fff; }
