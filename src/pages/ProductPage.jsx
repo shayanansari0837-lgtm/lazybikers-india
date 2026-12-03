@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import NotFound from '../components/NotFound'
+import ProductGallery from '../components/ProductGallery'
 import ProductSlider from '../components/ProductSlider'
 import ShareButton from '../components/ShareButton'
 import StarRating from '../components/StarRating'
@@ -36,7 +37,6 @@ export default function ProductPage() {
 
 function ProductView({ product, products }) {
   const { addItem } = useCart()
-  const [imgIdx, setImgIdx] = useState(0)
   const [variant, setVariant] = useState(product.variant ? product.variant.options[0] : null)
   const [qty, setQty] = useState(1)
   const [tab, setTab] = useState('description')
@@ -68,19 +68,8 @@ function ProductView({ product, products }) {
 
       {/* ---------- Main product block ---------- */}
       <section className="pdp-main reveal-stagger">
-        <div className="pdp-gallery">
-          <div className="pdp-image">
-            {off > 0 && <span className="pcard-off">-{off}%</span>}
-            <img src={product.images[imgIdx]} alt={product.name} />
-          </div>
-          <div className="pdp-thumbs">
-            {product.images.map((src, i) => (
-              <button key={i} className={i === imgIdx ? 'active' : ''} onClick={() => setImgIdx(i)} aria-label={`Image ${i + 1}`}>
-                <img src={src} alt="" />
-              </button>
-            ))}
-          </div>
-        </div>
+        <ProductGallery images={product.images} name={product.name}
+          badge={off > 0 && <span className="pcard-off">-{off}%</span>} />
 
         <div className="pdp-info">
           <p className="pcard-brand">{product.brand} · {product.type}</p>
