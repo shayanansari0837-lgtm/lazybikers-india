@@ -147,9 +147,12 @@ export default function Checkout() {
         <p className="co-done-no">Order number <strong>{placed.number}</strong></p>
         <p className="muted">
           Total {formatPrice(placed.total)}. Our team will call you on +91 {placed.phone} shortly to confirm
-          your order and payment. Please keep your order number handy.
+          your order and payment. Please note down your order number: you can use it any time to track your order.
         </p>
-        <Link to="/shop" className="btn-dark">Continue shopping</Link>
+        <div className="co-done-actions">
+          <Link to={`/track-order?order=${placed.number}`} className="btn-dark">Track your order</Link>
+          <Link to="/shop" className="btn-outline">Continue shopping</Link>
+        </div>
       </section>
     )
   }

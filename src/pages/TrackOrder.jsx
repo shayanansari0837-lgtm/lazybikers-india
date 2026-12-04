@@ -1,0 +1,164 @@
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { formatPrice } from '../data/products'
+import { CheckIcon, TruckIcon } from '../components/Icons'
+import './TrackOrder.css'
+
+const STEPS = [
+  ['new', 'Order placed'],
+  ['confirmed', 'Confirmed'],
+  ['shipped', 'Shipped'],
+  ['delivered', 'Delivered'],
+]
+
+const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+const fmtWhen = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+
+const MESSAGE = {
+  new: 'We have received your order. Our team will call you shortly to confirm it.',
+  confirmed: 'Your order is confirmed and is being packed.',
+  shipped: 'Your order is on its way.',
+  delivered: 'Your order has been delivered. Enjoy the ride!',
+  cancelled: 'This order was cancelled. If you have a question about it, please contact us.',
+}
+
+export default function TrackOrder() {
+  const [params] = useSearchParams()
+  const [number, setNumber] = useState(params.get('order') || '')
+  const [phone, setPhone] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [order, setOrder] = useState(null)
+
+  useEffect(() => {
+    document.title = 'Track your order | Lazy Bikers India'
+  }, [])
+
+  async function submit(e) {
+    e.preventDefault()
+    const num = number.trim().toUpperCase()
+    const ph = phone.replace(/\D/g, '').slice(-10)
+    if (!/^LB-/.test(num)) return setError('Order numbers start with LB-, for example LB-261204-A1B2C.')
+    if (ph.length !== 10) return setError('Please enter the 10-digit phone number you used for the order.')
+    if (!supabase) return setError('Order tracking is not available right now. Please contact us.')
+    setBusy(true)
+    setError('')
+    const { data, error } = await supabase.rpc('track_order', { p_number: num, p_phone: ph })
+    setBusy(false)
+    if (error) return setError('Something went wrong. Please try again in a moment.')
+    if (!data) return setError('We could not find an order with this number and phone number. Please check both and try again.')
+    setOrder(data)
+  }
+
+  return (
+    <div className="track">
+      <nav className="breadcrumb"><Link to="/">Home</Link> / <span>Track your order</span></nav>
+
+      {!order ? (
+        <section className="track-form-wrap">
+          <span className="track-icon"><TruckIcon size={30} /></span>
+          <h1>Track your order</h1>
+          <p className="muted">Enter your order number and the phone number you used when ordering.</p>
+          <form className="track-form" onSubmit={submit}>
+            <label>
+              <span>Order number</span>
+              <input value={number} onChange={(e) => setNumber(e.target.value)} placeholder="LB-261204-A1B2C" autoCapitalize="characters" required autoFocus={!number} />
+            </label>
+            <label>
+              <span>Phone number</span>
+              <div className="track-phone">
+                <b>+91</b>
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="numeric" maxLength={14} placeholder="10-digit mobile number" required autoFocus={!!number} />
+              </div>
+            </label>
+            {error && <p className="track-error">{error}</p>}
+            <button className="btn-dark" disabled={busy}>{busy ? 'Finding your order…' : 'Track order'}</button>
+          </form>
+          <p className="track-help">You can find your order number on the screen shown after ordering. Can't find it? <Link to="/contact">Contact us</Link>.</p>
+        </section>
+      ) : (
+        <OrderStatus order={order} onBack={() => setOrder(null)} />
+      )}
+    </div>
+  )
+}
+
+function OrderStatus({ order: o, onBack }) {
+  const cancelled = o.status === 'cancelled'
+  const reached = STEPS.findIndex(([s]) => s === o.status)
+  const when = (s) => (s === 'new' ? o.created_at : o.status_at?.[s])
+
+  return (
+    <section className="track-result">
+      <div className="track-head">
+        <div>
+          <p className="eyebrow-dark">Order {o.order_number}</p>
+          <h1>{cancelled ? 'Order cancelled' : STEPS[reached]?.[1] || 'Order placed'}</h1>
+          <p className="muted">Placed on {fmtDay(o.created_at)}{o.name ? ` by ${o.name}` : ''}</p>
+        </div>
+        <button className="btn-outline" onClick={onBack}>Track another order</button>
+      </div>
+
+      {cancelled ? (
+        <div className="track-cancelled">{MESSAGE.cancelled} <Link to="/contact">Contact us</Link></div>
+      ) : (
+        <>
+          <ol className="track-steps">
+            {STEPS.map(([s, label], i) => (
+              <li key={s} className={(i <= reached ? 'done' : '') + (i === reached ? ' current' : '')}>
+                <span className="track-dot">{i <= reached && <CheckIcon size={14} />}</span>
+                <strong>{label}</strong>
+                {i <= reached && when(s) && <small>{fmtWhen(when(s))}</small>}
+              </li>
+            ))}
+          </ol>
+          <p className="track-message">{MESSAGE[o.status]}</p>
+        </>
+      )}
+
+      {(o.courier || o.tracking_number) && !cancelled && (
+        <div className="track-courier">
+          <TruckIcon size={22} />
+          <div>
+            {o.courier && <p>Courier: <strong>{o.courier}</strong></p>}
+            {o.tracking_number && <p>Tracking number: <strong>{o.tracking_number}</strong></p>}
+          </div>
+          {o.tracking_url && (
+            <a className="btn-dark" href={o.tracking_url} target="_blank" rel="noreferrer">Track on courier site</a>
+          )}
+        </div>
+      )}
+
+      <div className="track-grid">
+        <div className="track-card">
+          <h2>Items</h2>
+          <ul className="track-items">
+            {o.items.map((i, n) => (
+              <li key={n}>
+                {i.image ? <img src={i.image} alt="" /> : <span className="track-noimg" />}
+                <div>
+                  <Link to={`/product/${i.slug}`}>{i.name}</Link>
+                  <span className="muted">{i.variant ? `${i.variant} · ` : ''}Qty {i.qty}</span>
+                </div>
+                <strong>{formatPrice(i.price * i.qty)}</strong>
+              </li>
+            ))}
+          </ul>
+          <dl className="track-totals">
+            <div><dt>Subtotal</dt><dd>{formatPrice(o.subtotal)}</dd></div>
+            <div><dt>Delivery</dt><dd>{Number(o.shipping) ? formatPrice(o.shipping) : 'FREE'}</dd></div>
+            <div className="track-grand"><dt>Total</dt><dd>{formatPrice(o.total)}</dd></div>
+          </dl>
+        </div>
+        <div className="track-card">
+          <h2>Delivery</h2>
+          <p>Delivering to <strong>{[o.city, o.state].filter(Boolean).join(', ')}</strong></p>
+          <p>Payment: <strong>{o.payment_status === 'paid' ? 'Paid' : o.payment_status === 'refunded' ? 'Refunded' : 'Pending'}</strong></p>
+          <p className="muted small">Need to change something or have a question? <Link to="/contact">Contact us</Link> with your order number.</p>
+          <p className="muted small"><Link to="/policies/shipping">Shipping policy</Link> · <Link to="/policies/returns">Returns &amp; cancellation</Link></p>
+        </div>
+      </div>
+    </section>
+  )
+}

@@ -112,6 +112,7 @@ export function Contact() {
         <div>
           <h2>Quick answers</h2>
           <ul className="info-links">
+            <li><Link to="/track-order">Track your order</Link></li>
             <li><Link to="/policies/shipping">Delivery times and charges</Link></li>
             <li><Link to="/policies/returns">Returns, refunds and cancellation</Link></li>
             <li><Link to="/policies/privacy">How we use your details</Link></li>

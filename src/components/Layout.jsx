@@ -165,6 +165,7 @@ function Footer() {
 
         <div>
           <h3>Help</h3>
+          <Link to="/track-order">Track Order</Link>
           <Link to="/contact">Contact Us</Link>
           <Link to="/policies/shipping">Shipping Policy</Link>
           <Link to="/policies/returns">Returns & Refunds</Link>

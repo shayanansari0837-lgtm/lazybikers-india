@@ -168,6 +168,9 @@ export default function Orders({ setToast, onCountNew }) {
 function OrderDetail({ order: o, onClose, onUpdate, onDelete }) {
   const c = o.customer || {}
   const [note, setNote] = useState(o.admin_note || '')
+  const [ship, setShip] = useState({ courier: o.courier || '', tracking_number: o.tracking_number || '', tracking_url: o.tracking_url || '' })
+  const shipChanged = ship.courier !== (o.courier || '') || ship.tracking_number !== (o.tracking_number || '') || ship.tracking_url !== (o.tracking_url || '')
+  const trackLink = `${window.location.origin}/track-order?order=${o.order_number}`
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
@@ -176,7 +179,9 @@ function OrderDetail({ order: o, onClose, onUpdate, onDelete }) {
   }, [onClose])
 
   const address = [c.address1, c.address2, c.landmark && `Landmark: ${c.landmark}`, `${c.city}, ${c.state} – ${c.pincode}`].filter(Boolean)
-  const waText = encodeURIComponent(`Hi ${c.name}, thank you for your order ${o.order_number} (${formatPrice(o.total)}) at Lazy Bikers India.`)
+  const waText = encodeURIComponent(`Hi ${c.name}, thank you for your order ${o.order_number} (${formatPrice(o.total)}) at Lazy Bikers India.
+
+Track your order any time: ${trackLink}`)
 
   return (
     <div className="adm-drawer-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -204,6 +209,32 @@ function OrderDetail({ order: o, onClose, onUpdate, onDelete }) {
               <option value="refunded">Refunded</option>
             </select>
           </label>
+
+          <h3>Courier &amp; tracking <small className="adm-muted">customer sees this on the Track Order page</small></h3>
+          <div className="adm-ship">
+            <label className="adm-field">
+              <span>Courier</span>
+              <input list="adm-couriers" value={ship.courier} onChange={(e) => setShip({ ...ship, courier: e.target.value })} placeholder="e.g. Delhivery" />
+              <datalist id="adm-couriers">
+                {['Delhivery', 'DTDC', 'Blue Dart', 'India Post', 'Ekart', 'Xpressbees', 'Shadowfax', 'Shiprocket'].map((c) => <option key={c} value={c} />)}
+              </datalist>
+            </label>
+            <label className="adm-field">
+              <span>Tracking number</span>
+              <input value={ship.tracking_number} onChange={(e) => setShip({ ...ship, tracking_number: e.target.value })} />
+            </label>
+            <label className="adm-field adm-ship-url">
+              <span>Tracking link <small>optional — from the courier's website</small></span>
+              <input type="url" value={ship.tracking_url} onChange={(e) => setShip({ ...ship, tracking_url: e.target.value })} placeholder="https://…" />
+            </label>
+            <div className="adm-ship-actions">
+              <button className="adm-btn adm-btn-dark" disabled={!shipChanged}
+                onClick={() => onUpdate(o, { courier: ship.courier.trim() || null, tracking_number: ship.tracking_number.trim() || null, tracking_url: ship.tracking_url.trim() || null }, 'Courier details saved.')}>
+                Save courier details
+              </button>
+              <a className="adm-link" href={trackLink} target="_blank" rel="noreferrer">See what the customer sees ↗</a>
+            </div>
+          </div>
 
           <h3>Customer</h3>
           <div className="adm-info">
@@ -249,7 +280,7 @@ function OrderDetail({ order: o, onClose, onUpdate, onDelete }) {
 
           <label className="adm-field">
             <span>Private note <small>only you can see this</small></span>
-            <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Courier: Delhivery, tracking no. 12345" />
+            <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Customer asked for delivery after 5 pm" />
           </label>
           <div className="adm-drawer-actions">
             <button className="adm-btn adm-btn-dark" disabled={note === (o.admin_note || '')} onClick={() => onUpdate(o, { admin_note: note }, 'Note saved.')}>Save note</button>

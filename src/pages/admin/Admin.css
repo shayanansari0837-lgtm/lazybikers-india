@@ -622,3 +622,9 @@
   .adm-devices li { grid-template-columns: auto 1fr; }
   .adm-devices li > button { grid-column: 1 / -1; }
 }
+
+/* Order drawer: courier & tracking */
+.adm-ship { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin-bottom: 8px; }
+.adm-ship-url, .adm-ship-actions { grid-column: 1 / -1; }
+.adm-ship-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.adm-drawer h3 small { font-weight: 400; font-size: 12px; margin-left: 6px; }
