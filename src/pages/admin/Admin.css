@@ -587,3 +587,38 @@
 }
 .adm-range button:hover { border-color: var(--ink); }
 .adm-range button.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* ---------------- Team & logged-in devices ---------------- */
+.adm-btn-sm { padding: 6px 12px; font-size: 13px; }
+.adm-status-pill.is-owner { background: #fff4d6; color: #9a6700; }
+.adm-status-pill.is-alert { background: #fdecec; color: var(--sale); }
+.adm-row-off td { opacity: 0.6; }
+.adm-warn {
+  margin: 0 0 14px; padding: 10px 12px; border-radius: var(--radius);
+  background: #fff8e6; color: #7a5300; font-size: 13px; line-height: 1.5;
+}
+.adm-help { margin-top: 18px; }
+.adm-help h2 { margin: 0 0 10px; font-size: 16px; }
+.adm-help ol { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; }
+.adm-help .adm-hint { margin: 0; }
+
+.adm-device-group { padding: 18px 20px; margin-bottom: 16px; }
+.adm-device-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.adm-devices { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm-devices li {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius);
+}
+.adm-devices li.is-current { border-color: var(--success); background: #f4fbf6; }
+.adm-devices li strong { margin-right: 8px; }
+.adm-device-icon { font-size: 22px; }
+.adm-me { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.adm-banner {
+  max-width: 1200px; margin: 14px auto 0; padding: 10px 14px; border-radius: var(--radius);
+  background: #fff8e6; color: #7a5300; font-size: 13px;
+}
+@media (max-width: 600px) {
+  .adm-device-head { flex-direction: column; }
+  .adm-devices li { grid-template-columns: auto 1fr; }
+  .adm-devices li > button { grid-column: 1 / -1; }
+}

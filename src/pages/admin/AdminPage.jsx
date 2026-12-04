@@ -1,18 +1,23 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useProducts } from '../../context/ProductsContext'
 import { CATEGORIES, formatPrice } from '../../data/products'
-import { CloseIcon, EditIcon, EyeIcon, EyeOffIcon, LogoutIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from '../../components/Icons'
+import { CloseIcon, EditIcon, EyeIcon, LogoutIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from '../../components/Icons'
 import ImportExcel from './ImportExcel'
 import Carts from './Carts'
+import Devices from './Devices'
 import Orders from './Orders'
+import PasswordInput from './PasswordInput'
 import ProductForm from './ProductForm'
+import Team from './Team'
 import './Admin.css'
 
 // /admin — login with the Supabase admin account, then manage products.
 export default function AdminPage() {
   const [session, setSession] = useState(undefined) // undefined = still checking
+  const [me, setMe] = useState(null) // { status, name, email, role } from the database
+  const [notice, setNotice] = useState('') // shown on the login screen after a forced logout
 
   useEffect(() => {
     document.title = 'Admin | Lazy Bikers India'
@@ -21,6 +26,37 @@ export default function AdminPage() {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
     return () => sub.subscription.unsubscribe()
   }, [])
+
+  const userId = session?.user?.id
+  // Ask the database who this login is (owner / staff / not allowed / logged out by the owner).
+  const checkMe = useCallback(async () => {
+    const { data, error } = await supabase.rpc('admin_me')
+    if (error) {
+      // team.sql not run yet: keep working the old way (any login is admin).
+      if (error.code === 'PGRST202' || /admin_me/.test(error.message)) setMe({ status: 'ok', role: 'legacy' })
+      return
+    }
+    if (data.status === 'session_ended') {
+      setNotice('You were logged out of the admin panel from the owner’s device.')
+      await supabase.auth.signOut({ scope: 'local' })
+      setMe(null)
+      return
+    }
+    setMe(data)
+  }, [])
+
+  useEffect(() => {
+    if (!userId) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- check access right after login
+    checkMe()
+    const t = setInterval(checkMe, 30000)
+    window.addEventListener('focus', checkMe)
+    return () => {
+      clearInterval(t)
+      window.removeEventListener('focus', checkMe)
+      setMe(null)
+    }
+  }, [userId, checkMe])
 
   if (!supabase) {
     return (
@@ -37,32 +73,28 @@ export default function AdminPage() {
     )
   }
   if (session === undefined) return <div className="adm-center adm-muted">Loading…</div>
-  if (!session) return <Login />
-  return <Dashboard email={session.user.email} />
-}
-
-/* ---------------- Password box with show / hide button ---------------- */
-
-function PasswordInput({ value, onChange, ...rest }) {
-  const [show, setShow] = useState(false)
-  return (
-    <div className="adm-password">
-      <input type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
-      <button
-        type="button"
-        onClick={() => setShow((v) => !v)}
-        aria-label={show ? 'Hide password' : 'Show password'}
-        title={show ? 'Hide password' : 'Show password'}
-      >
-        {show ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
-      </button>
-    </div>
-  )
+  if (!session) return <Login notice={notice} onTyping={() => setNotice('')} />
+  if (!me) return <div className="adm-center adm-muted">Checking access…</div>
+  if (me.status !== 'ok') {
+    return (
+      <div className="adm-center">
+        <div className="adm-card adm-narrow">
+          <h2>No admin access</h2>
+          <p className="adm-muted">
+            You are logged in as <strong>{session.user.email}</strong>, but this account is not in the team, or it has been turned off.
+            Ask the owner to add you in Admin → Team.
+          </p>
+          <button className="adm-btn adm-btn-dark adm-full" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Log out</button>
+        </div>
+      </div>
+    )
+  }
+  return <Dashboard email={session.user.email} me={me} onMeChanged={checkMe} />
 }
 
 /* ---------------- Login ---------------- */
 
-function Login() {
+function Login({ notice, onTyping }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -72,6 +104,7 @@ function Login() {
     e.preventDefault()
     setBusy(true)
     setError('')
+    onTyping()
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (error) setError(error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message)
     setBusy(false)
@@ -83,6 +116,7 @@ function Login() {
         <p className="adm-eyebrow">Lazy Bikers India</p>
         <h1>Admin login</h1>
         <p className="adm-muted">Sign in to add and manage your products.</p>
+        {notice && <p className="adm-warn">{notice}</p>}
 
         <label className="adm-field">
           <span>Email</span>
@@ -103,14 +137,15 @@ function Login() {
 
 /* ---------------- Dashboard ---------------- */
 
-function Dashboard({ email }) {
+function Dashboard({ email, me, onMeChanged }) {
   const { products, error: loadError, reload } = useProducts()
   const [view, setView] = useState(null) // null = list, { product } = edit, { product: null } = new, { import: true } = Excel
   const [query, setQuery] = useState('')
   const [cat, setCat] = useState('')
   const [toast, setToast] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [section, setSection] = useState('products') // 'products' | 'orders' | 'carts'
+  const [section, setSection] = useState('products') // 'products' | 'orders' | 'carts' | 'team' | 'devices'
+  const isOwner = me.role === 'owner'
   const [newOrders, setNewOrders] = useState(0)
 
   // Count new orders for the badge on the Orders tab.
@@ -209,18 +244,32 @@ function Dashboard({ email }) {
                 Orders {newOrders > 0 && <b>{newOrders}</b>}
               </button>
               <button className={section === 'carts' ? 'active' : ''} onClick={() => { setSection('carts'); setView(null) }}>Carts</button>
+              {isOwner && (
+                <>
+                  <button className={section === 'team' ? 'active' : ''} onClick={() => { setSection('team'); setView(null) }}>Team</button>
+                  <button className={section === 'devices' ? 'active' : ''} onClick={() => { setSection('devices'); setView(null) }}>Devices</button>
+                </>
+              )}
             </nav>
           </div>
           <div className="adm-top-actions">
+            {me.role !== 'legacy' && <span className="adm-me" title={email}>{me.name || email} · {isOwner ? '★ Owner' : 'Staff'}</span>}
             <a href="/" target="_blank" rel="noreferrer" className="adm-btn adm-btn-ghost"><EyeIcon size={16} /> View website</a>
             <button className="adm-btn adm-btn-ghost" onClick={() => setShowPassword(true)}>Change password</button>
-            <button className="adm-btn adm-btn-ghost" onClick={() => supabase.auth.signOut()} title={email}><LogoutIcon size={16} /> Log out</button>
+            <button className="adm-btn adm-btn-ghost" onClick={() => supabase.auth.signOut({ scope: 'local' })} title={email}><LogoutIcon size={16} /> Log out</button>
           </div>
         </div>
       </header>
 
+      {me.role === 'legacy' && (
+        <p className="adm-banner">Team &amp; devices are not switched on yet: run <code>supabase/team.sql</code> in Supabase → SQL Editor.</p>
+      )}
       <main className="adm-main">
-        {section === 'orders' ? (
+        {section === 'team' && isOwner ? (
+          <Team me={me} setToast={setToast} onMeChanged={() => { setSection('products'); onMeChanged() }} />
+        ) : section === 'devices' && isOwner ? (
+          <Devices setToast={setToast} />
+        ) : section === 'orders' ? (
           <Orders setToast={setToast} onCountNew={setNewOrders} />
         ) : section === 'carts' ? (
           <Carts setToast={setToast} />

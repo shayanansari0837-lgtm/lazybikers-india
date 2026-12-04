@@ -3,16 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { formatPrice } from '../../data/products'
 import { ChatIcon, CloseIcon, TrashIcon } from '../../components/Icons'
 import { downloadCartsReport, filterCarts, rangeFor, ymd } from './report'
-
-function timeAgo(iso) {
-  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins} min ago`
-  const hrs = Math.round(mins / 60)
-  if (hrs < 24) return `${hrs} hr${hrs === 1 ? '' : 's'} ago`
-  const days = Math.round(hrs / 24)
-  return `${days} day${days === 1 ? '' : 's'} ago`
-}
+import { timeAgo } from './util'
 
 const visitorLabel = (id) => 'Visitor #' + id.slice(0, 4).toUpperCase()
 
