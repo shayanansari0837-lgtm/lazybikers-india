@@ -63,11 +63,7 @@ function Header() {
         <button className="icon-btn menu-toggle" aria-label="Menu" onClick={() => setMenuOpen((v) => !v)}>{menuOpen ? <CloseIcon /> : <MenuIcon />}</button>
 
         <Link to="/" className="logo" aria-label="Lazy Bikers India — home">
-          <img src="/brand/lb-mark.png" alt="" className="logo-mark" width="34" height="40" />
-          <span className="logo-text">
-            LAZY<span>BIKERS</span>
-            <small>INDIA</small>
-          </span>
+          <img src="/brand/logo.png" alt="Lazy Bikers — Pre-Owned Bikes & Accessories" className="logo-img" width="436" height="384" />
         </Link>
 
         <nav className={menuOpen ? 'open' : ''}>
