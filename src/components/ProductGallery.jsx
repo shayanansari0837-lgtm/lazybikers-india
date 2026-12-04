@@ -23,7 +23,7 @@ function useSwipe(onSwipe) {
   }
 }
 
-// Product page photos: big photo with arrows, swipe, hover zoom, thumbnails and a full-screen view.
+// Product page photos: big photo with arrows, swipe, thumbnails and a full-screen view.
 export default function ProductGallery({ images, name, badge }) {
   const [idx, setIdx] = useState(0)
   const [full, setFull] = useState(false)
@@ -38,18 +38,11 @@ export default function ProductGallery({ images, name, badge }) {
     thumbs.current?.children[idx]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
   }, [idx])
 
-  // Hover zoom (mouse only): the photo enlarges and follows the cursor.
-  function zoomMove(e) {
-    const box = e.currentTarget.getBoundingClientRect()
-    e.currentTarget.style.setProperty('--zx', ((e.clientX - box.left) / box.width) * 100 + '%')
-    e.currentTarget.style.setProperty('--zy', ((e.clientY - box.top) / box.height) * 100 + '%')
-  }
-
   return (
     <div className="pdp-gallery">
       <div className="pdp-image gal-main" {...swipe}>
         {badge}
-        <button type="button" className="gal-zoom" onClick={() => setFull(true)} onMouseMove={zoomMove}
+        <button type="button" className="gal-zoom" onClick={() => setFull(true)}
           aria-label="View photo full screen">
           <img src={images[idx]} alt={name} draggable="false" />
         </button>
