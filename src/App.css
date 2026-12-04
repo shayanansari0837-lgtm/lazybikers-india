@@ -90,8 +90,10 @@ a { color: inherit; }
   gap: 20px;
 }
 
-.logo { font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: var(--ink); text-decoration: none; line-height: 1; }
-.logo span { font-weight: 500; }
+.logo { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: var(--ink); text-decoration: none; line-height: 1; }
+.logo-mark { height: 40px; width: auto; display: block; }
+.logo-text { display: block; }
+.logo-text span { font-weight: 500; }
 .logo small { display: block; font-family: var(--font-body); font-size: 9px; font-weight: 600; letter-spacing: 6px; text-align: center; margin-top: 4px; color: var(--accent); }
 
 .navbar nav { display: flex; gap: 30px; }
@@ -549,6 +551,7 @@ a { color: inherit; }
 
 .footer { background: var(--ink-deep); color: white; padding: 70px 6% 24px; }
 .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; padding-bottom: 50px; }
+.footer-logo { display: block; width: 180px; height: auto; margin-bottom: 20px; }
 .footer-about h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
 .footer-about h2 span { font-weight: 500; }
 .footer-about p { font-size: 10px; font-weight: 600; letter-spacing: 6px; margin: 5px 0 20px; color: var(--accent-light); }
@@ -693,4 +696,9 @@ a { color: inherit; }
   /* swipe on phones; arrows would cover the cards */
   .pslider-btn { display: none; }
   .pslider-progress { margin-top: 20px; }
+}
+
+@media (max-width: 480px) {
+  .logo { gap: 8px; font-size: 19px; }
+  .logo-mark { height: 34px; }
 }

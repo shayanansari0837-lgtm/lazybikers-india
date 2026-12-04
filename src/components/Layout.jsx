@@ -62,9 +62,12 @@ function Header() {
       <div className="navbar">
         <button className="icon-btn menu-toggle" aria-label="Menu" onClick={() => setMenuOpen((v) => !v)}>{menuOpen ? <CloseIcon /> : <MenuIcon />}</button>
 
-        <Link to="/" className="logo">
-          LAZY<span>BIKERS</span>
-          <small>INDIA</small>
+        <Link to="/" className="logo" aria-label="Lazy Bikers India — home">
+          <img src="/brand/lb-mark.png" alt="" className="logo-mark" width="34" height="40" />
+          <span className="logo-text">
+            LAZY<span>BIKERS</span>
+            <small>INDIA</small>
+          </span>
         </Link>
 
         <nav className={menuOpen ? 'open' : ''}>
@@ -149,8 +152,7 @@ function Footer() {
     <footer className="footer">
       <div className="footer-grid reveal-stagger">
         <div className="footer-about">
-          <h2>LAZY<span>BIKERS</span></h2>
-          <p>INDIA</p>
+          <img src="/brand/logo-light.png" alt="Lazy Bikers — Pre-Owned Bikes & Accessories" className="footer-logo" width="180" height="159" loading="lazy" />
           <span>Your destination for bicycles, cycling components and accessories.</span>
         </div>
 
