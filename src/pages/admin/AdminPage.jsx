@@ -144,8 +144,10 @@ function Dashboard({ email, me, onMeChanged }) {
   const [cat, setCat] = useState('')
   const [toast, setToast] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [section, setSection] = useState('products') // 'products' | 'orders' | 'carts' | 'team' | 'devices'
   const isOwner = me.role === 'owner'
+  const canProducts = me.role !== 'staff' // staff cannot see or change products
+  const home = canProducts ? 'products' : 'orders'
+  const [section, setSection] = useState(home) // 'products' | 'orders' | 'carts' | 'team' | 'devices'
   const [newOrders, setNewOrders] = useState(0)
 
   // Count new orders for the badge on the Orders tab.
@@ -235,11 +237,11 @@ function Dashboard({ email, me, onMeChanged }) {
       <header className="adm-top">
         <div className="adm-top-inner">
           <div className="adm-top-left">
-            <Link to="/admin" className="adm-logo" onClick={() => { setView(null); setSection('products') }}>
+            <Link to="/admin" className="adm-logo" onClick={() => { setView(null); setSection(home) }}>
               Lazy Bikers <span>Admin</span>
             </Link>
             <nav className="adm-tabs">
-              <button className={section === 'products' ? 'active' : ''} onClick={() => { setSection('products'); setView(null) }}>Products</button>
+              {canProducts && <button className={section === 'products' ? 'active' : ''} onClick={() => { setSection('products'); setView(null) }}>Products</button>}
               <button className={section === 'orders' ? 'active' : ''} onClick={() => { setSection('orders'); setView(null) }}>
                 Orders {newOrders > 0 && <b>{newOrders}</b>}
               </button>
@@ -266,13 +268,13 @@ function Dashboard({ email, me, onMeChanged }) {
       )}
       <main className="adm-main">
         {section === 'team' && isOwner ? (
-          <Team me={me} setToast={setToast} onMeChanged={() => { setSection('products'); onMeChanged() }} />
+          <Team me={me} setToast={setToast} onMeChanged={() => { setSection('orders'); onMeChanged() }} />
         ) : section === 'devices' && isOwner ? (
           <Devices setToast={setToast} />
-        ) : section === 'orders' ? (
-          <Orders setToast={setToast} onCountNew={setNewOrders} />
         ) : section === 'carts' ? (
           <Carts setToast={setToast} />
+        ) : section === 'orders' || !canProducts ? (
+          <Orders setToast={setToast} onCountNew={setNewOrders} />
         ) : view?.import ? (
           <ImportExcel products={products} onCancel={() => setView(null)} onDone={onSaved} />
         ) : view ? (

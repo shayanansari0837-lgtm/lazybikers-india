@@ -58,7 +58,8 @@ create policy "Team: view" on public.admin_team for select to authenticated
   using (user_id = auth.uid() or (select public.is_owner()));
 
 -- "Restrictive" rules are added on top of the existing ones: a logged-in account can only
--- see or change orders, carts and products if it is an active team member with a live login.
+-- see or change orders and carts if it is an active team member with a live login.
+-- Products and product photos: only the owner can add, edit or delete them.
 drop policy if exists "Team only: orders" on public.orders;
 create policy "Team only: orders" on public.orders as restrictive for all to authenticated
   using ((select public.is_admin())) with check ((select public.is_admin()));
@@ -69,23 +70,23 @@ create policy "Team only: carts" on public.carts as restrictive for all to authe
 
 drop policy if exists "Team only: add products" on public.products;
 create policy "Team only: add products" on public.products as restrictive for insert to authenticated
-  with check ((select public.is_admin()));
+  with check ((select public.is_owner()));
 drop policy if exists "Team only: edit products" on public.products;
 create policy "Team only: edit products" on public.products as restrictive for update to authenticated
-  using ((select public.is_admin())) with check ((select public.is_admin()));
+  using ((select public.is_owner())) with check ((select public.is_owner()));
 drop policy if exists "Team only: delete products" on public.products;
 create policy "Team only: delete products" on public.products as restrictive for delete to authenticated
-  using ((select public.is_admin()));
+  using ((select public.is_owner()));
 
 drop policy if exists "Team only: upload product images" on storage.objects;
 create policy "Team only: upload product images" on storage.objects as restrictive for insert to authenticated
-  with check (bucket_id <> 'product-images' or (select public.is_admin()));
+  with check (bucket_id <> 'product-images' or (select public.is_owner()));
 drop policy if exists "Team only: update product images" on storage.objects;
 create policy "Team only: update product images" on storage.objects as restrictive for update to authenticated
-  using (bucket_id <> 'product-images' or (select public.is_admin()));
+  using (bucket_id <> 'product-images' or (select public.is_owner()));
 drop policy if exists "Team only: delete product images" on storage.objects;
 create policy "Team only: delete product images" on storage.objects as restrictive for delete to authenticated
-  using (bucket_id <> 'product-images' or (select public.is_admin()));
+  using (bucket_id <> 'product-images' or (select public.is_owner()));
 
 /* ---------- 4. Actions used by the admin page ---------- */
 
