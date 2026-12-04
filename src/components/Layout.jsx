@@ -4,12 +4,13 @@ import { useCart } from '../context/CartContext'
 import { CATEGORIES, formatPrice } from '../data/products'
 import { FREE_SHIP } from '../data/shop'
 import useScrollReveal from '../hooks/useScrollReveal'
+import { BUSINESS, POLICY } from '../data/business'
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon } from './Icons'
 
 const TRUST = [
   'FREE SHIPPING ON ORDERS ABOVE ₹1,499',
-  '30-DAY EASY RETURNS',
-  'NO-COST EMI AVAILABLE',
+  `${POLICY.returnDays}-DAY EASY RETURNS`,
+  `DELIVERY IN ${POLICY.deliveryDays.replace(' business', '').toUpperCase()}`,
   'EXPERT FITTING SUPPORT',
 ]
 
@@ -164,18 +165,19 @@ function Footer() {
 
         <div>
           <h3>Help</h3>
-          <a href="#">Track Order</a>
-          <a href="#">Returns & Exchanges</a>
-          <a href="#">Shipping Policy</a>
-          <a href="#">Privacy Policy</a>
-          <a href="#">Terms & Conditions</a>
+          <Link to="/contact">Contact Us</Link>
+          <Link to="/policies/shipping">Shipping Policy</Link>
+          <Link to="/policies/returns">Returns & Refunds</Link>
+          <Link to="/policies/privacy">Privacy Policy</Link>
+          <Link to="/policies/terms">Terms & Conditions</Link>
         </div>
 
         <div>
-          <h3>Contact</h3>
-          <p>Lazy Bikers India</p>
-          <p>India</p>
-          <a href="mailto:info@lazybikersindia.com">Email Us</a>
+          <h3>Company</h3>
+          <Link to="/about">About Us</Link>
+          {BUSINESS.phone && <a href={`tel:+91${BUSINESS.phone}`}>+91 {BUSINESS.phone}</a>}
+          <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
+          <p>{BUSINESS.address || BUSINESS.city}</p>
         </div>
       </div>
 

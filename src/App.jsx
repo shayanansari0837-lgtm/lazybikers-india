@@ -6,6 +6,7 @@ import Layout from './components/Layout'
 import NotFound from './components/NotFound'
 import Checkout from './pages/Checkout'
 import Home from './pages/Home'
+import { About, Contact, Policy } from './pages/InfoPages'
 import ProductPage from './pages/ProductPage'
 import Products from './Products'
 
@@ -22,6 +23,9 @@ function App() {
         <Route path="collections/:slug" element={<Products />} />
         <Route path="product/:slug" element={<ProductPage />} />
         <Route path="checkout" element={<Checkout />} />
+        <Route path="about" element={<About />} />
+        <Route path="contact" element={<Contact />} />
+        <Route path="policies/:slug" element={<Policy />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

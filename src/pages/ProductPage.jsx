@@ -8,6 +8,7 @@ import StarRating from '../components/StarRating'
 import { ArrowIcon, ReturnIcon, ShieldIcon, TruckIcon } from '../components/Icons'
 import { useCart } from '../context/CartContext'
 import { useProducts } from '../context/ProductsContext'
+import { POLICY } from '../data/business'
 import { averageRating, formatPrice, getCategory, getProduct, similarProducts } from '../data/products'
 import './ProductPage.css'
 
@@ -104,7 +105,7 @@ function ProductView({ product, products }) {
           </div>
           {product.offer && <p className="pdp-offer"><span>OFFER</span>{product.offer}</p>}
           {product.stock > 0 && product.stock <= 5 && <p className="pdp-stock">Only {product.stock} left in stock</p>}
-          <p className="muted small">Inclusive of all taxes. No-cost EMI available.</p>
+          <p className="muted small">Inclusive of all taxes.</p>
 
           {product.variant && (
             <div className="pdp-variant">
@@ -129,7 +130,7 @@ function ProductView({ product, products }) {
 
           <ul className="pdp-perks">
             <li><TruckIcon size={18} /> Free shipping on orders above ₹1,499</li>
-            <li><ReturnIcon size={18} /> 30-day easy returns</li>
+            <li><ReturnIcon size={18} /> {POLICY.returnDays}-day easy returns</li>
             <li><ShieldIcon size={18} /> 100% genuine, brand warranty</li>
           </ul>
 
@@ -158,7 +159,7 @@ function ProductView({ product, products }) {
             </table>
           )}
           {tab === 'shipping' && (
-            <p>Orders ship within 1–2 business days. Bicycles are shipped 85% assembled with tools and instructions. Returns are accepted within 30 days in original condition.</p>
+            <p>Orders ship within 1–2 business days. Bicycles are shipped 85% assembled with tools and instructions. Returns are accepted within {POLICY.returnDays} days of delivery in original condition. <Link to="/policies/shipping">Shipping</Link> · <Link to="/policies/returns">Returns policy</Link></p>
           )}
         </div>
       </section>

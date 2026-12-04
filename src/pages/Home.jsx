@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import ProductRow from '../components/ProductRow'
 import StarRating from '../components/StarRating'
-import { ArrowIcon, CardIcon, ReturnIcon, ToolIcon, TruckIcon } from '../components/Icons'
+import { ArrowIcon, ReturnIcon, ShieldIcon, ToolIcon, TruckIcon } from '../components/Icons'
+import { POLICY } from '../data/business'
 import { BRANDS, CATEGORIES, byCategory, byTag, cutoutForImage } from '../data/products'
 import { useProducts } from '../context/ProductsContext'
 
@@ -48,8 +49,8 @@ export default function Home() {
       {/* Trust strip */}
       <section className="trust-strip reveal-stagger">
         <div><TruckIcon size={26} /><strong>Free Shipping</strong><span>On orders above ₹1,499</span></div>
-        <div><ReturnIcon size={26} /><strong>30-Day Returns</strong><span>Hassle-free exchanges</span></div>
-        <div><CardIcon size={26} /><strong>No-Cost EMI</strong><span>On bikes above ₹10,000</span></div>
+        <div><ReturnIcon size={26} /><strong>{POLICY.returnDays}-Day Returns</strong><span>Hassle-free exchanges</span></div>
+        <div><ShieldIcon size={26} /><strong>Every Order Confirmed</strong><span>Our team calls you before dispatch</span></div>
         <div><ToolIcon size={26} /><strong>Expert Support</strong><span>Sizing & assembly help</span></div>
       </section>
 

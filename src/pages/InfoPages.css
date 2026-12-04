@@ -1,0 +1,68 @@
+/* About, Contact and policy pages */
+
+.info { padding: 30px 6% 70px; max-width: 1240px; margin: 0 auto; }
+
+.info-hero { max-width: 760px; margin-bottom: 44px; }
+.info-hero h1 { font-family: var(--font-display); font-size: clamp(30px, 4.5vw, 48px); line-height: 1.08; letter-spacing: -1.2px; margin: 8px 0 16px; color: var(--ink); }
+.info-lead { font-size: 17px; line-height: 1.7; color: var(--text); margin: 0; }
+
+.info-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 56px; }
+.info-cards > div {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 24px;
+}
+.info-cards svg { color: var(--accent); }
+.info-cards h3 { margin: 14px 0 8px; font-size: 17px; color: var(--ink); }
+.info-cards p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--text); }
+
+.info-split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 36px; background: var(--surface); border-radius: var(--radius-lg); }
+.info-split h2 { font-family: var(--font-display); font-size: 24px; margin: 0 0 12px; color: var(--ink); }
+.info-split p { line-height: 1.7; color: var(--text); margin: 0 0 18px; }
+.info-split a:not(.btn-dark) { color: var(--ink); }
+
+.info-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.info-links a { color: var(--ink); font-weight: 500; text-decoration: none; border-bottom: 1px solid var(--line-strong); }
+.info-links a:hover { border-color: var(--ink); }
+
+.info-contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; margin-bottom: 44px; }
+.info-contact-card {
+  display: block; padding: 26px; border-radius: var(--radius-lg); text-decoration: none;
+  background: var(--card); border: 1px solid var(--line); color: var(--text);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+.info-contact-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--line-strong); }
+.info-contact-card svg { color: var(--accent); }
+.info-contact-card h3 { margin: 14px 0 6px; font-size: 17px; color: var(--ink); }
+.info-contact-card p { margin: 0 0 10px; font-size: 15px; color: var(--ink); font-weight: 500; word-break: break-word; }
+.info-contact-card span { font-size: 13px; color: var(--muted); }
+
+.info-business { margin: 28px 0 0; font-size: 13px; color: var(--muted); }
+
+/* Policy pages */
+.policy { display: grid; grid-template-columns: 240px 1fr; gap: 50px; align-items: start; }
+.policy-nav { position: sticky; top: 100px; display: flex; flex-direction: column; gap: 4px; }
+.policy-nav p { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.policy-nav a { padding: 9px 12px; border-radius: var(--radius); font-size: 14px; color: var(--text); text-decoration: none; }
+.policy-nav a:hover { background: var(--surface); color: var(--ink); }
+.policy-nav a.active { background: var(--ink); color: #fff; }
+
+.policy-body { max-width: 760px; color: var(--text); line-height: 1.75; font-size: 15.5px; }
+.policy-body h1 { font-family: var(--font-display); font-size: clamp(28px, 4vw, 40px); letter-spacing: -1px; line-height: 1.1; margin: 0 0 6px; color: var(--ink); }
+.policy-updated { margin: 0 0 26px; font-size: 13px; color: var(--muted); }
+.policy-body h2 { font-size: 19px; margin: 32px 0 10px; color: var(--ink); }
+.policy-body p { margin: 0 0 12px; }
+.policy-body ul, .policy-body ol { margin: 0 0 12px; padding-left: 22px; }
+.policy-body li { margin-bottom: 7px; }
+.policy-body strong { color: var(--ink); }
+.policy-body a { color: var(--ink); }
+
+@media (max-width: 980px) {
+  .info-cards { grid-template-columns: repeat(2, 1fr); }
+  .policy { grid-template-columns: 1fr; gap: 24px; }
+  .policy-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .policy-nav p { width: 100%; margin-bottom: 2px; }
+  .policy-nav a { border: 1px solid var(--line); padding: 7px 12px; font-size: 13px; }
+}
+@media (max-width: 640px) {
+  .info-cards { grid-template-columns: 1fr; }
+  .info-split { grid-template-columns: 1fr; gap: 28px; padding: 24px; }
+}
