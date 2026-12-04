@@ -4,16 +4,16 @@
   --ink-soft: #2b3038;     /* hover state for dark buttons */
   --text: #3d434c;         /* body copy */
   --muted: #5f6570;        /* secondary text (readable on off-white) */
-  --line: #e6e1d8;         /* borders / dividers */
-  --line-strong: #d3cdc1;
-  --surface: #f1ede5;      /* alternate section background (a shade deeper) */
-  --bg: #f9f7f2;           /* warm off-white page background */
-  --card: #fffefb;         /* cards, inputs, buttons sitting on the page */
-  --accent: #c2410c;       /* burnt orange, used sparingly */
-  --accent-soft: #f8e9de;  /* pale tint behind accent icons */
-  --accent-light: #f0a477; /* accent on dark backgrounds */
+  --line: #e9e1cf;         /* borders / dividers */
+  --line-strong: #d8cdb5;
+  --surface: #f2ecdd;      /* alternate section background: light champagne */
+  --bg: #faf6ec;           /* ivory page background */
+  --card: #fffdf7;         /* cards, inputs, buttons sitting on the page */
+  --accent: #8a6a2e;       /* deep gold (matches the logo, readable on ivory) */
+  --accent-soft: #f3ead3;  /* pale gold tint behind accent icons */
+  --accent-light: #d4b072; /* light gold on dark backgrounds */
   --ink-deep: #0e1014;     /* footer */
-  --surface-hover: #e9e4da;
+  --surface-hover: #eae2cf;
   --disabled: #c9c7c2;
   --sale: #b91c1c;
   --success: #15803d;
