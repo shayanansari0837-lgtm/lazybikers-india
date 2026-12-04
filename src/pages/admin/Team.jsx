@@ -12,7 +12,7 @@ export default function Team({ me, setToast, onMeChanged }) {
   const [transfer, setTransfer] = useState(false)
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('admin_users').select('*').order('created_at')
+    const { data, error } = await supabase.from('admin_team').select('*').order('created_at')
     setLoadError(error ? error.message : '')
     setTeam(data || [])
   }, [])

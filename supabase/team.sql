@@ -4,7 +4,7 @@
 
 /* ---------- 1. Team list ---------- */
 
-create table if not exists public.admin_users (
+create table if not exists public.admin_team (
   user_id    uuid primary key references auth.users(id) on delete cascade,
   email      text not null,
   name       text not null default '',
@@ -13,14 +13,14 @@ create table if not exists public.admin_users (
   created_at timestamptz not null default now()
 );
 -- Only one owner at a time.
-create unique index if not exists admin_users_one_owner on public.admin_users (role) where role = 'owner';
-alter table public.admin_users enable row level security;
+create unique index if not exists admin_team_one_owner on public.admin_team (role) where role = 'owner';
+alter table public.admin_team enable row level security;
 
 -- The existing admin account (the first account ever created) becomes the Owner.
-insert into public.admin_users (user_id, email, name, role)
+insert into public.admin_team (user_id, email, name, role)
 select id, email, 'Owner', 'owner'
 from auth.users
-where not exists (select 1 from public.admin_users where role = 'owner')
+where not exists (select 1 from public.admin_team where role = 'owner')
 order by created_at
 limit 1
 on conflict (user_id) do nothing;
@@ -40,21 +40,21 @@ $$;
 -- Active team member with a live login.
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.admin_users a where a.user_id = auth.uid() and a.active)
+  select exists (select 1 from public.admin_team a where a.user_id = auth.uid() and a.active)
      and public.current_session_ok()
 $$;
 
 -- The owner, with a live login.
 create or replace function public.is_owner()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.admin_users a where a.user_id = auth.uid() and a.active and a.role = 'owner')
+  select exists (select 1 from public.admin_team a where a.user_id = auth.uid() and a.active and a.role = 'owner')
      and public.current_session_ok()
 $$;
 
 /* ---------- 3. Security rules ---------- */
 
-drop policy if exists "Team: view" on public.admin_users;
-create policy "Team: view" on public.admin_users for select to authenticated
+drop policy if exists "Team: view" on public.admin_team;
+create policy "Team: view" on public.admin_team for select to authenticated
   using (user_id = auth.uid() or (select public.is_owner()));
 
 -- "Restrictive" rules are added on top of the existing ones: a logged-in account can only
@@ -96,7 +96,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     when not public.current_session_ok() then jsonb_build_object('status', 'session_ended')
     else coalesce(
       (select jsonb_build_object('status', 'ok', 'name', a.name, 'email', a.email, 'role', a.role)
-         from public.admin_users a where a.user_id = auth.uid() and a.active),
+         from public.admin_team a where a.user_id = auth.uid() and a.active),
       jsonb_build_object('status', 'not_member'))
   end
 $$;
@@ -124,7 +124,7 @@ begin
       ) as x
       from auth.sessions s
       join auth.users u on u.id = s.user_id
-      left join public.admin_users a on a.user_id = s.user_id
+      left join public.admin_team a on a.user_id = s.user_id
       where s.not_after is null or s.not_after > now()
     ) t
   ), '[]'::jsonb);
@@ -153,10 +153,10 @@ begin
   if v_user is null then
     raise exception 'No login account with this email yet. First create it in Supabase → Authentication → Users → Add user.';
   end if;
-  if exists (select 1 from public.admin_users where user_id = v_user and role = 'owner') then
+  if exists (select 1 from public.admin_team where user_id = v_user and role = 'owner') then
     raise exception 'This is the owner account.';
   end if;
-  insert into public.admin_users (user_id, email, name, role, active)
+  insert into public.admin_team (user_id, email, name, role, active)
   values (v_user, v_email, coalesce(nullif(trim(p_name), ''), split_part(v_email, '@', 1)), 'staff', true)
   on conflict (user_id) do update set name = excluded.name, email = excluded.email, active = true;
 end $$;
@@ -166,10 +166,10 @@ create or replace function public.admin_update_staff(p_user uuid, p_name text de
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_owner() then raise exception 'Only the owner can change staff.'; end if;
-  if exists (select 1 from public.admin_users where user_id = p_user and role = 'owner') and p_active is false then
+  if exists (select 1 from public.admin_team where user_id = p_user and role = 'owner') and p_active is false then
     raise exception 'The owner account cannot be turned off.';
   end if;
-  update public.admin_users
+  update public.admin_team
   set name = coalesce(nullif(trim(p_name), ''), name),
       active = coalesce(p_active, active)
   where user_id = p_user;
@@ -181,10 +181,10 @@ create or replace function public.admin_remove_staff(p_user uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_owner() then raise exception 'Only the owner can remove staff.'; end if;
-  if exists (select 1 from public.admin_users where user_id = p_user and role = 'owner') then
+  if exists (select 1 from public.admin_team where user_id = p_user and role = 'owner') then
     raise exception 'The owner account cannot be removed.';
   end if;
-  delete from public.admin_users where user_id = p_user;
+  delete from public.admin_team where user_id = p_user;
   delete from auth.sessions where user_id = p_user;
 end $$;
 
@@ -197,11 +197,11 @@ begin
   select u.encrypted_password = extensions.crypt(p_password, u.encrypted_password) into v_ok
   from auth.users u where u.id = auth.uid();
   if not coalesce(v_ok, false) then raise exception 'Wrong password.'; end if;
-  if not exists (select 1 from public.admin_users where user_id = p_user and role = 'staff' and active) then
+  if not exists (select 1 from public.admin_team where user_id = p_user and role = 'staff' and active) then
     raise exception 'Choose an active staff member.';
   end if;
-  update public.admin_users set role = 'staff' where user_id = auth.uid();
-  update public.admin_users set role = 'owner' where user_id = p_user;
+  update public.admin_team set role = 'staff' where user_id = auth.uid();
+  update public.admin_team set role = 'owner' where user_id = p_user;
 end $$;
 
 /* ---------- 5. Who may call what ---------- */
@@ -218,13 +218,13 @@ grant execute on function public.current_session_ok(), public.is_admin(), public
   to authenticated;
 
 /* ---------- 6. Check: this should show your email as the owner ---------- */
-select email, name, role, active from public.admin_users;
+select email, name, role, active from public.admin_team;
 
 /* ---------- EMERGENCY: make another account the owner ----------
    Use only if the owner cannot log in. Replace the email, then run just these 4 lines:
 
-update public.admin_users set role = 'staff' where role = 'owner';
-insert into public.admin_users (user_id, email, name, role)
+update public.admin_team set role = 'staff' where role = 'owner';
+insert into public.admin_team (user_id, email, name, role)
 select id, email, 'Owner', 'owner' from auth.users where lower(email) = lower('new-owner@example.com')
 on conflict (user_id) do update set role = 'owner', active = true;
 */

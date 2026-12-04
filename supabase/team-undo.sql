@@ -20,7 +20,7 @@ drop function if exists public.admin_update_staff(uuid, text, boolean);
 drop function if exists public.admin_remove_staff(uuid);
 drop function if exists public.admin_transfer_owner(uuid, text);
 
-drop table if exists public.admin_users;   -- also removes its own rules
+drop table if exists public.admin_team;   -- also removes its own rules
 
 drop function if exists public.is_owner();
 drop function if exists public.is_admin();
