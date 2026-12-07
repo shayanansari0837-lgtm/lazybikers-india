@@ -6,7 +6,7 @@ export const BUSINESS = {
   name: 'Lazy Bikers India',
   email: 'shayanansari0837@gmail.com', // main email: Contact page, footer and policy pages
   email2: '', // optional second email for the Contact page; '' hides it
-  phone: '9987078737', // 10 digits
+  phone: '9833585632', // 10 digits
   whatsapp: '', // 10 digits; usually the same as phone
   address: 'Vital Nursing Home, Shop 4 and 5, Daulat Complex, Phatte Bapurao Marg, Near Navjeevan CHS, Grant Road East, Mumbai', // full shop address
   city: 'Mumbai',
