@@ -1,10 +1,9 @@
 // Store-wide settings used by the cart and checkout.
-// If you change FREE_SHIP or SHIPPING_FEE, change them in supabase/orders.sql
-// (place_order function) too — the database calculates the real order total.
-export const FREE_SHIP = 1499 // orders at or above this get free delivery
-export const SHIPPING_FEE = 99 // delivery charge below FREE_SHIP
-
-export const shippingFor = (subtotal) => (subtotal >= FREE_SHIP || subtotal === 0 ? 0 : SHIPPING_FEE)
+// Delivery is free in Mumbai. Outside Mumbai, transport is charged at actual cost and
+// confirmed on the call, so the website never adds a delivery charge.
+// If this changes, change the place_order function in Supabase too (supabase/free-delivery.sql).
+export const shippingFor = () => 0
+export const DELIVERY_NOTE = 'Free doorstep delivery in Mumbai. Outside Mumbai, transport is charged at actual cost — we confirm it on the call.'
 
 export const STATES = [
   'Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh',

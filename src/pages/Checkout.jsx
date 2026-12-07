@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { supabase } from '../lib/supabase'
 import { formatPrice } from '../data/products'
-import { FREE_SHIP, STATES, shippingFor } from '../data/shop'
+import { DELIVERY_NOTE, STATES, shippingFor } from '../data/shop'
 import { CheckIcon, ShieldIcon, TruckIcon } from '../components/Icons'
 import './Checkout.css'
 
@@ -47,7 +47,7 @@ export default function Checkout() {
   const [placed, setPlaced] = useState(null) // { number, total, phone }
   const formRef = useRef(null)
 
-  const shipping = shippingFor(subtotal)
+  const shipping = shippingFor()
   const total = subtotal + shipping
   const count = items.reduce((n, i) => n + i.qty, 0)
 
@@ -256,7 +256,7 @@ export default function Checkout() {
           {/* 3. Payment (online payment will be added later) */}
           <section className="co-card">
             <h2><span>3</span> Payment</h2>
-            <p className="co-pay-soon">After you place the order, our team will call you to confirm it and arrange payment.</p>
+            <p className="co-pay-soon">After you place the order, our team will call you to confirm it. You can pay by cash, UPI, debit/credit card or bank transfer.</p>
           </section>
         </div>
 
@@ -285,7 +285,7 @@ export default function Checkout() {
             <dl className="co-totals">
               <div><dt>Subtotal ({count} item{count === 1 ? '' : 's'})</dt><dd>{formatPrice(subtotal)}</dd></div>
               <div><dt>Delivery</dt><dd>{shipping ? formatPrice(shipping) : <span className="free">FREE</span>}</dd></div>
-              {shipping > 0 && <p className="co-ship-tip">Add {formatPrice(FREE_SHIP - subtotal)} more for free delivery</p>}
+              <p className="co-ship-tip">{DELIVERY_NOTE}</p>
               <div className="co-grand"><dt>Total</dt><dd>{formatPrice(total)}</dd></div>
             </dl>
             <p className="muted small">Inclusive of all taxes</p>
@@ -297,7 +297,7 @@ export default function Checkout() {
 
             <div className="co-trust">
               <span><ShieldIcon size={18} /> Safe &amp; secure checkout</span>
-              <span><TruckIcon size={18} /> Delivery across India</span>
+              <span><TruckIcon size={18} /> Free delivery in Mumbai</span>
             </div>
           </section>
         </aside>

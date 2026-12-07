@@ -48,9 +48,9 @@ export default function Home() {
 
       {/* Trust strip */}
       <section className="trust-strip reveal-stagger">
-        <div><TruckIcon size={26} /><strong>Free Shipping</strong><span>On orders above ₹1,499</span></div>
-        <div><ReturnIcon size={26} /><strong>{POLICY.returnDays}-Day Returns</strong><span>Hassle-free exchanges</span></div>
-        <div><ShieldIcon size={26} /><strong>Every Order Confirmed</strong><span>Our team calls you before dispatch</span></div>
+        <div><TruckIcon size={26} /><strong>Free Delivery in Mumbai</strong><span>Doorstep, assembled &amp; adjusted</span></div>
+        <div><ReturnIcon size={26} /><strong>{POLICY.exchangeDays}-Day Exchange</strong><span>If the fit or feel is wrong</span></div>
+        <div><ShieldIcon size={26} /><strong>{POLICY.assuranceDays}-Day Assurance</strong><span>{POLICY.inspectionPoints}-point inspected bikes</span></div>
         <div><ToolIcon size={26} /><strong>Expert Support</strong><span>Sizing & assembly help</span></div>
       </section>
 

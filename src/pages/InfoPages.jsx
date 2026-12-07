@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link, NavLink, useParams } from 'react-router-dom'
 import NotFound from '../components/NotFound'
 import { ChatIcon, MailIcon, PhoneIcon, PinIcon, ReturnIcon, ShieldIcon, ToolIcon, TruckIcon } from '../components/Icons'
-import { CATEGORIES, formatPrice } from '../data/products'
+import { CATEGORIES } from '../data/products'
 import { BUSINESS as B, POLICY as P } from '../data/business'
 import './InfoPages.css'
 
@@ -37,24 +37,25 @@ export function About() {
 
       <section className="info-hero">
         <p className="eyebrow-dark">About us</p>
-        <h1>Made for people who love to ride.</h1>
+        <h1>Pre-owned. Performance. Possibilities.</h1>
         <p className="info-lead">
-          {B.name} brings together bicycles, components and cycling accessories in one place, so whether you are buying
-          your first cycle or upgrading your race setup, you can find the right gear and get honest advice before you buy.
+          {B.name} is a workshop-first bicycle store in Grant Road, Mumbai. We bring well-kept international bikes to
+          Indian riders: every bike is inspected and set up in our workshop and thoughtfully priced, along with the
+          parts and accessories you need to keep riding.
         </p>
       </section>
 
       <section className="info-cards">
-        <div><ToolIcon size={26} /><h3>Help choosing</h3><p>Not sure about frame size or which part fits your bike? Ask us before you order and we will guide you.</p></div>
-        <div><ShieldIcon size={26} /><h3>Every order confirmed</h3><p>Our team personally confirms each order with you by phone before it is packed.</p></div>
-        <div><TruckIcon size={26} /><h3>Delivered across India</h3><p>Free shipping on orders above {formatPrice(P.freeShipAbove)}. Most orders arrive in {P.deliveryDays}.</p></div>
-        <div><ReturnIcon size={26} /><h3>{P.returnDays}-day returns</h3><p>Changed your mind or got the wrong size? Return or exchange within {P.returnDays} days of delivery.</p></div>
+        <div><ToolIcon size={26} /><h3>{P.inspectionPoints}-point inspection</h3><p>Every bike is checked and set up in our workshop before it is sold. Your first service after purchase is free.</p></div>
+        <div><ShieldIcon size={26} /><h3>{P.assuranceDays}-day assurance</h3><p>Every bike carries a {P.assuranceDays}-day mechanical assurance on the drivetrain and brakes.</p></div>
+        <div><TruckIcon size={26} /><h3>Free delivery in Mumbai</h3><p>Doorstep delivery across Mumbai, assembled and adjusted. Outside Mumbai we arrange transport at actual cost.</p></div>
+        <div><ReturnIcon size={26} /><h3>{P.exchangeDays}-day exchange</h3><p>If the fit or feel of your bike is wrong, exchange it within {P.exchangeDays} days for another bike of similar value.</p></div>
       </section>
 
       <section className="info-split">
         <div>
-          <h2>What we sell</h2>
-          <p>From complete bicycles to the smallest spare part, our range covers:</p>
+          <h2>What we offer</h2>
+          <p>Test rides at our store, bikes sourced on request (usually within {P.sourcingTime}), and we buy or part-exchange your old bike. Shop our range:</p>
           <ul className="info-links">
             {CATEGORIES.map((c) => <li key={c.slug}><Link to={`/collections/${c.slug}`}>{c.name}</Link></li>)}
           </ul>
@@ -116,8 +117,8 @@ export function Contact() {
           <h2>Quick answers</h2>
           <ul className="info-links">
             <li><Link to="/track-order">Track your order</Link></li>
-            <li><Link to="/policies/shipping">Delivery times and charges</Link></li>
-            <li><Link to="/policies/returns">Returns, refunds and cancellation</Link></li>
+            <li><Link to="/policies/shipping">Delivery in and outside Mumbai</Link></li>
+            <li><Link to="/policies/returns">Exchange, returns and cancellation</Link></li>
             <li><Link to="/policies/privacy">How we use your details</Link></li>
             <li><Link to="/policies/terms">Terms &amp; conditions</Link></li>
           </ul>
@@ -134,8 +135,8 @@ export function Contact() {
 /* ---------------- Policies ---------------- */
 
 const POLICIES = {
-  shipping: { title: 'Shipping Policy', Body: Shipping },
-  returns: { title: 'Returns, Refunds & Cancellation', Body: Returns },
+  shipping: { title: 'Delivery Policy', Body: Shipping },
+  returns: { title: 'Exchange, Returns & Cancellation', Body: Returns },
   privacy: { title: 'Privacy Policy', Body: Privacy },
   terms: { title: 'Terms & Conditions', Body: Terms },
 }
@@ -171,30 +172,29 @@ export function Policy() {
 function Shipping() {
   return (
     <>
-      <p>We deliver across India. This page explains how long delivery takes and what it costs.</p>
-      <h2>Delivery charges</h2>
+      <p>We are based in Grant Road, Mumbai. This page explains how your order reaches you and what it costs.</p>
+      <h2>Delivery in Mumbai: free</h2>
       <ul>
-        <li><strong>Free delivery</strong> on orders of {formatPrice(P.freeShipAbove)} or more.</li>
-        <li>Orders below {formatPrice(P.freeShipAbove)} have a delivery charge of <strong>{formatPrice(P.shippingFee)}</strong>, shown at checkout before you place the order.</li>
+        <li><strong>Free doorstep delivery</strong> anywhere in Mumbai, on every order.</li>
+        <li>Bikes are delivered <strong>assembled and adjusted</strong>, ready to ride.</li>
+        <li>After you place an order, our team calls you to confirm it and agree a delivery date and time that suits you.</li>
       </ul>
-      <h2>How long it takes</h2>
+      <h2>Delivery outside Mumbai</h2>
       <ul>
-        <li>After you place an order, our team calls you to confirm it.</li>
-        <li>Confirmed orders are packed and dispatched within <strong>{P.dispatchDays}</strong>.</li>
-        <li>Most orders are delivered within <strong>{P.deliveryDays}</strong> of dispatch. Remote areas and the North-East may take a few days more.</li>
-        <li>Delays can happen during holidays, bad weather or courier disruptions. We will keep you informed.</li>
+        <li>We can send your order anywhere in India by transport or courier, <strong>charged at actual cost</strong>.</li>
+        <li>The website does not add this charge. We tell you the exact cost on the confirmation call, before you pay, and you can decide then.</li>
+        <li>Delivery time depends on the city and transport partner; we tell you the expected date on the call.</li>
+        <li>Bikes sent outside Mumbai may be partly packed down for safe transport. We will guide you through the final setup, or your local mechanic can do it.</li>
       </ul>
+      <h2>Collect from our store</h2>
+      <p>You are welcome to collect your order from our store in Grant Road, Mumbai, and take a test ride. See our <Link to="/contact">address and contact details</Link>.</p>
       <h2>Tracking</h2>
-      <p>Once your order is dispatched we share the courier name and tracking number with you by phone, SMS or WhatsApp.</p>
-      <h2>Bicycles</h2>
-      <p>Bicycles are shipped about 85% assembled, with the tools and instructions needed to finish the setup. If you need help, contact us and we will guide you.</p>
-      <h2>When your parcel arrives</h2>
+      <p>Once your order is on its way we share the details with you by phone or WhatsApp. You can also check its status any time on the <Link to="/track-order">Track Order</Link> page.</p>
+      <h2>When your order arrives</h2>
       <ul>
-        <li>Please check that the package is sealed and undamaged before accepting it.</li>
-        <li>If the box looks damaged, or something is missing or broken inside, tell us within <strong>{P.reportDamageHours} hours</strong> of delivery with photos (an unboxing video helps). See our <Link to="/policies/returns">Returns policy</Link>.</li>
+        <li>Please check the bike or package before accepting it.</li>
+        <li>If anything is damaged, missing or wrong, tell us within <strong>{P.reportDamageHours} hours</strong> of delivery with photos. See our <Link to="/policies/returns">Exchange &amp; Returns policy</Link>.</li>
       </ul>
-      <h2>Wrong or incomplete address</h2>
-      <p>Please enter your full address, pincode and phone number at checkout. If a parcel is returned because the address was wrong or nobody was available, we may charge the cost of shipping it again.</p>
     </>
   )
 }
@@ -202,41 +202,54 @@ function Shipping() {
 function Returns() {
   return (
     <>
-      <p>We want you to be happy with your purchase. If something isn't right, you can return or exchange it within <strong>{P.returnDays} days of delivery</strong>.</p>
-      <h2>What can be returned</h2>
+      <p>We want you to be happy with your purchase. The rules are different for <strong>bikes</strong> and for <strong>parts &amp; accessories</strong>.</p>
+
+      <h2>Bikes: {P.exchangeDays}-day exchange</h2>
       <ul>
-        <li>Items that are <strong>unused</strong>, in their <strong>original condition and packaging</strong>, with all tags, accessories, manuals and the invoice.</li>
-        <li>Items that arrived <strong>damaged, faulty or different from what you ordered</strong>.</li>
+        <li>If the fit or feel of your bike is wrong, you can <strong>exchange it within {P.exchangeDays} days</strong> of delivery for another bike of similar value.</li>
+        <li>The bike must come back in the same condition it left in: no new damage, crashes, missing parts or changed components.</li>
+        <li>Bikes are <strong>exchange only</strong>: we do not give refunds on bikes for a change of mind.</li>
+        <li>If you choose a more expensive bike, you pay the difference. If you choose a cheaper one, we will discuss the balance with you.</li>
       </ul>
-      <h2>What cannot be returned</h2>
+
+      <h2>Parts &amp; accessories: {P.returnDays}-day returns</h2>
       <ul>
-        <li>Bicycles that have been ridden, or parts that have been installed or fitted.</li>
-        <li>Items damaged through use, accidents or incorrect installation.</li>
-        <li>Items without their original packaging, or returned after {P.returnDays} days of delivery.</li>
+        <li>Parts and accessories (for example helmets, tyres, tubes, locks and lights) can be <strong>returned for a refund within {P.returnDays} days</strong> of delivery.</li>
+        <li>They must be <strong>unused</strong>, in their <strong>original packaging</strong>, with all tags, accessories and the invoice.</li>
+        <li>Items that have been fitted, installed or used cannot be returned.</li>
       </ul>
-      <h2>How to return or exchange</h2>
+
+      <h2>Damaged, faulty or wrong item</h2>
+      <ul>
+        <li>Tell us within <strong>{P.reportDamageHours} hours</strong> of delivery, with photos.</li>
+        <li>Once we confirm the problem, <strong>you choose</strong>: a replacement, or a full refund.</li>
+        <li>We pay any cost of collecting the item and sending the replacement.</li>
+      </ul>
+
+      <h2>{P.assuranceDays}-day mechanical assurance (bikes)</h2>
+      <ul>
+        <li>Every bike carries a <strong>{P.assuranceDays}-day mechanical assurance</strong> on the drivetrain and brakes. If something goes wrong with them in normal use, we will fix it.</li>
+        <li>Not covered: consumables (tyres, tubes, brake pads, cables) and damage from crashes, accidents or misuse.</li>
+        <li>Your <strong>first service after purchase is free</strong>.</li>
+      </ul>
+
+      <h2>How to exchange or return</h2>
       <ol>
-        <li>Contact us within {P.returnDays} days of delivery with your <strong>order number</strong> and the reason. For damaged or wrong items, please send photos within {P.reportDamageHours} hours of delivery.</li>
-        <li>We will confirm the return and tell you how to send the item back (or arrange a pickup where available).</li>
-        <li>Pack the item securely in its original packaging.</li>
-        <li>Once we receive and check the item, we will send the exchange or process your refund.</li>
+        <li>Contact us with your <strong>order number</strong> and the reason, within the time limits above.</li>
+        <li>We will confirm and tell you how to bring or send the item back. In Mumbai we can arrange a pickup.</li>
+        <li>Once we receive and check it, we will hand over the exchange or process your refund.</li>
       </ol>
-      <h2>Return shipping cost</h2>
-      <ul>
-        <li><strong>Damaged, faulty or wrong item:</strong> we pay for the return and for sending you the replacement.</li>
-        <li><strong>Change of mind or wrong size ordered:</strong> the customer pays the cost of sending the item back. For an exchange, we send the new item free of charge.</li>
-      </ul>
+
       <h2>Refunds</h2>
       <ul>
-        <li>Refunds are processed within <strong>{P.refundDays}</strong> after we receive and check the returned item.</li>
-        <li>The money goes back the same way you paid. If you paid by cash or UPI, we will refund to your bank account or UPI ID.</li>
-        <li>Original delivery charges are refundable only if the item was damaged, faulty or wrong.</li>
+        <li>Where a refund applies, it is processed within <strong>{P.refundDays}</strong> after we receive and check the item.</li>
+        <li>The money goes back the way you paid. For cash payments we refund to your bank account or UPI ID.</li>
       </ul>
+
       <h2>Cancelling an order</h2>
       <ul>
-        <li>You can cancel free of charge any time <strong>before your order is dispatched</strong>. Just contact us with your order number.</li>
-        <li>After dispatch an order can't be cancelled, but you can return it under this policy once it arrives.</li>
-        <li>We may cancel an order if an item is out of stock, the price was shown incorrectly, or we cannot reach you to confirm it. If you have already paid, you get a full refund.</li>
+        <li>You can cancel free of charge any time <strong>before your order is delivered or dispatched</strong>. Just contact us with your order number.</li>
+        <li>We may cancel an order if the item is no longer available (each pre-owned bike is one of a kind), the price was shown incorrectly, or we cannot reach you to confirm it. Anything you have paid is refunded in full.</li>
       </ul>
     </>
   )
@@ -285,20 +298,20 @@ function Terms() {
       <p>These terms apply when you use this website and buy from {B.name}. By placing an order you agree to them.</p>
       <h2>Products and prices</h2>
       <ul>
-        <li>Prices are in Indian Rupees (₹). Delivery charges, if any, are shown at checkout before you place the order.</li>
+        <li>Prices are in Indian Rupees (₹). Delivery in Mumbai is free; for delivery outside Mumbai, transport at actual cost is confirmed on the call before you pay.</li>
         <li>We try to show products accurately. Colours may look slightly different on screens, and product photos are for illustration.</li>
         <li>Prices, offers and stock can change without notice. The price that applies is the one shown when you place your order.</li>
       </ul>
       <h2>Orders and payment</h2>
       <ul>
         <li>Placing an order is an offer to buy. An order is accepted only after our team confirms it with you.</li>
-        <li>Our team will explain the payment options when confirming your order.</li>
+        <li>We accept cash, UPI, debit and credit cards, and bank transfer. Our team confirms the amount and payment method on the call.</li>
         <li>We may decline or cancel an order, for example if an item is out of stock, a price was shown incorrectly, or we cannot reach you. Any amount you paid will be refunded in full.</li>
       </ul>
       <h2>Delivery, returns and cancellation</h2>
-      <p>Delivery is covered by our <Link to="/policies/shipping">Shipping Policy</Link>; returns, refunds and cancellation by our <Link to="/policies/returns">Returns Policy</Link>.</p>
-      <h2>Warranty</h2>
-      <p>Where a product carries a manufacturer's warranty, the warranty is provided by the manufacturer on their terms. We will help you contact the brand and make a claim.</p>
+      <p>Delivery is covered by our <Link to="/policies/shipping">Delivery Policy</Link>; exchanges, returns, refunds and cancellation by our <Link to="/policies/returns">Exchange &amp; Returns Policy</Link>.</p>
+      <h2>Pre-owned bikes and assurance</h2>
+      <p>Our bikes are pre-owned. Each one is inspected and set up in our workshop, and its condition is described as accurately as we can; small signs of use are normal. Bikes carry our {P.assuranceDays}-day mechanical assurance on the drivetrain and brakes, as explained in our <Link to="/policies/returns">Exchange &amp; Returns policy</Link>. New parts and accessories may also carry the manufacturer's warranty, and we will help you make a claim.</p>
       <h2>Using products safely</h2>
       <p>Cycling carries risk. Please wear a helmet, follow traffic rules, and have bicycles and parts assembled and checked properly. If you are unsure, ask us or a qualified mechanic before riding.</p>
       <h2>Using this website</h2>

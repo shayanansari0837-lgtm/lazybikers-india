@@ -2,16 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { CATEGORIES, formatPrice } from '../data/products'
-import { FREE_SHIP } from '../data/shop'
 import useScrollReveal from '../hooks/useScrollReveal'
 import { BUSINESS, POLICY } from '../data/business'
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon } from './Icons'
 import WhatsAppButton from './WhatsAppButton'
 
 const TRUST = [
-  'FREE SHIPPING ON ORDERS ABOVE ₹1,499',
-  `${POLICY.returnDays}-DAY EASY RETURNS`,
-  `DELIVERY IN ${POLICY.deliveryDays.replace(' business', '').toUpperCase()}`,
+  'FREE DOORSTEP DELIVERY IN MUMBAI',
+  `${POLICY.inspectionPoints}-POINT INSPECTED BIKES`,
+  `${POLICY.exchangeDays}-DAY EXCHANGE ON BIKES`,
   'EXPERT FITTING SUPPORT',
 ]
 
@@ -109,9 +108,7 @@ function CartDrawer() {
 
         {items.length > 0 && (
           <p className="ship-note">
-            {subtotal >= FREE_SHIP
-              ? 'You have unlocked FREE shipping!'
-              : `Add ${formatPrice(FREE_SHIP - subtotal)} more for FREE shipping`}
+            Free doorstep delivery in Mumbai
           </p>
         )}
 
@@ -166,8 +163,8 @@ function Footer() {
           <h3>Help</h3>
           <Link to="/track-order">Track Order</Link>
           <Link to="/contact">Contact Us</Link>
-          <Link to="/policies/shipping">Shipping Policy</Link>
-          <Link to="/policies/returns">Returns & Refunds</Link>
+          <Link to="/policies/shipping">Delivery Policy</Link>
+          <Link to="/policies/returns">Exchange & Returns</Link>
           <Link to="/policies/privacy">Privacy Policy</Link>
           <Link to="/policies/terms">Terms & Conditions</Link>
         </div>

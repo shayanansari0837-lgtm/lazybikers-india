@@ -129,9 +129,9 @@ function ProductView({ product, products }) {
           <button className="btn-outline full" onClick={() => addItem(product, variant, qty)}>Buy it now</button>
 
           <ul className="pdp-perks">
-            <li><TruckIcon size={18} /> Free shipping on orders above ₹1,499</li>
-            <li><ReturnIcon size={18} /> {POLICY.returnDays}-day easy returns</li>
-            <li><ShieldIcon size={18} /> 100% genuine, brand warranty</li>
+            <li><TruckIcon size={18} /> Free doorstep delivery in Mumbai</li>
+            <li><ReturnIcon size={18} /> {POLICY.exchangeDays}-day exchange on bikes · {POLICY.returnDays}-day returns on parts &amp; accessories</li>
+            <li><ShieldIcon size={18} /> {POLICY.assuranceDays}-day mechanical assurance · first service free</li>
           </ul>
 
           <ul className="pdp-features">
@@ -159,7 +159,7 @@ function ProductView({ product, products }) {
             </table>
           )}
           {tab === 'shipping' && (
-            <p>Orders ship within 1–2 business days. Bicycles are shipped 85% assembled with tools and instructions. Returns are accepted within {POLICY.returnDays} days of delivery in original condition. <Link to="/policies/shipping">Shipping</Link> · <Link to="/policies/returns">Returns policy</Link></p>
+            <p>Free doorstep delivery across Mumbai — bikes arrive assembled and adjusted. Outside Mumbai we arrange transport at actual cost, confirmed on the call. Bikes can be exchanged within {POLICY.exchangeDays} days if the fit or feel is wrong; parts and accessories can be returned within {POLICY.returnDays} days. <Link to="/policies/shipping">Delivery policy</Link> · <Link to="/policies/returns">Exchange &amp; returns</Link></p>
           )}
         </div>
       </section>

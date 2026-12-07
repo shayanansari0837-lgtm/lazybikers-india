@@ -1,6 +1,5 @@
 // Business details used on the About, Contact and policy pages.
 // Change them here and every page updates. Leave a value empty ('') to hide it.
-import { FREE_SHIP, SHIPPING_FEE } from './shop'
 
 export const BUSINESS = {
   name: 'Lazy Bikers India',
@@ -16,12 +15,12 @@ export const BUSINESS = {
 }
 
 export const POLICY = {
-  updated: '4 December 2026',
-  returnDays: 7,
-  deliveryDays: '3–5 business days',
-  dispatchDays: '1–2 business days',
+  updated: '7 December 2026',
+  exchangeDays: 7, // bikes: exchange only
+  returnDays: 7, // parts & accessories: return + refund
   refundDays: '5–7 business days',
   reportDamageHours: 48,
-  freeShipAbove: FREE_SHIP,
-  shippingFee: SHIPPING_FEE,
+  assuranceDays: 30, // mechanical assurance on drivetrain and brakes
+  inspectionPoints: 15,
+  sourcingTime: 'about two weeks',
 }

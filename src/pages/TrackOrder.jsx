@@ -156,7 +156,7 @@ function OrderStatus({ order: o, onBack }) {
           <p>Delivering to <strong>{[o.city, o.state].filter(Boolean).join(', ')}</strong></p>
           <p>Payment: <strong>{o.payment_status === 'paid' ? 'Paid' : o.payment_status === 'refunded' ? 'Refunded' : 'Pending'}</strong></p>
           <p className="muted small">Need to change something or have a question? <Link to="/contact">Contact us</Link> with your order number.</p>
-          <p className="muted small"><Link to="/policies/shipping">Shipping policy</Link> · <Link to="/policies/returns">Returns &amp; cancellation</Link></p>
+          <p className="muted small"><Link to="/policies/shipping">Delivery policy</Link> · <Link to="/policies/returns">Exchange, returns &amp; cancellation</Link></p>
         </div>
       </div>
     </section>

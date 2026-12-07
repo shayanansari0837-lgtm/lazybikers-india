@@ -85,7 +85,7 @@ begin
     sub := sub + prod.price * qty;
   end loop;
 
-  ship := case when sub >= 1499 then 0 else 99 end;
+  ship := 0; -- free delivery in Mumbai; outside Mumbai, transport is confirmed on the call
   num := 'LB-' || to_char(now() at time zone 'Asia/Kolkata', 'YYMMDD') || '-' || upper(substr(md5(random()::text), 1, 5));
 
   insert into orders (order_number, customer, items, subtotal, shipping, total)
