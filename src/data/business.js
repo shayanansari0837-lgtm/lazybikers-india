@@ -4,7 +4,8 @@ import { FREE_SHIP, SHIPPING_FEE } from './shop'
 
 export const BUSINESS = {
   name: 'Lazy Bikers India',
-  email: 'info@lazybikersindia.com',
+  email: 'shayanansari0837@gmail.com', // main email: Contact page, footer and policy pages
+  email2: 'info@lazybikersindia.com', // also shown on the Contact page; set to '' to hide
   phone: '', // 10 digits, e.g. '9876543210'
   whatsapp: '', // 10 digits; usually the same as phone
   address: '', // full shop / warehouse address

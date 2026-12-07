@@ -94,9 +94,12 @@ export function Contact() {
             <PhoneIcon size={26} /><h3>Call us</h3><p>{pretty(B.phone)}</p>{B.hours && <span>{B.hours}</span>}
           </a>
         )}
-        <a className="info-contact-card" href={`mailto:${B.email}`}>
-          <MailIcon size={26} /><h3>Email</h3><p>{B.email}</p><span>We reply within 1 business day</span>
-        </a>
+        <div className="info-contact-card">
+          <MailIcon size={26} /><h3>Email</h3>
+          <p><a href={`mailto:${B.email}`}>{B.email}</a></p>
+          {B.email2 && <p><a href={`mailto:${B.email2}`}>{B.email2}</a></p>}
+          <span>We reply within 1 business day</span>
+        </div>
         {B.address && (
           <a className="info-contact-card" href={B.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(B.address)}`} target="_blank" rel="noreferrer">
             <PinIcon size={26} /><h3>Visit / address</h3><p>{B.address}</p><span>Open in Google Maps →</span>

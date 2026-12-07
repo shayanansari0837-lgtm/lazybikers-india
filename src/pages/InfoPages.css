@@ -66,3 +66,5 @@
   .info-cards { grid-template-columns: 1fr; }
   .info-split { grid-template-columns: 1fr; gap: 28px; padding: 24px; }
 }
+.info-contact-card p a { color: inherit; text-decoration: none; }
+.info-contact-card p a:hover { text-decoration: underline; }
