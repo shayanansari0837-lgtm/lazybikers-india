@@ -6,10 +6,10 @@ export const BUSINESS = {
   name: 'Lazy Bikers India',
   email: 'shayanansari0837@gmail.com', // main email: Contact page, footer and policy pages
   email2: '', // optional second email for the Contact page; '' hides it
-  phone: '', // 10 digits, e.g. '9876543210'
+  phone: '9987921611', // 10 digits
   whatsapp: '', // 10 digits; usually the same as phone
-  address: '', // full shop / warehouse address
-  city: 'India',
+  address: 'Shop 5, Daulat Complex, PB Marg, Grant Road, Mumbai 8', // full shop address
+  city: 'Mumbai',
   hours: '', // e.g. 'Mon–Sat, 10 am – 7 pm'
   gstin: '',
   mapUrl: '', // Google Maps link of the shop
