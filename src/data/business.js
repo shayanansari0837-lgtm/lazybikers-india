@@ -8,7 +8,7 @@ export const BUSINESS = {
   email2: '', // optional second email for the Contact page; '' hides it
   phone: '9987921611', // 10 digits
   whatsapp: '', // 10 digits; usually the same as phone
-  address: 'Shop 5, Daulat Complex, PB Marg, Grant Road, Mumbai 8', // full shop address
+  address: 'Vital Nursing Home, Shop 4 and 5, Daulat Complex, Phatte Bapurao Marg, Near Navjeevan CHS, Grant Road East, Mumbai', // full shop address
   city: 'Mumbai',
   hours: '', // e.g. 'Mon–Sat, 10 am – 7 pm'
   gstin: '',
