@@ -6,6 +6,7 @@ import { FREE_SHIP } from '../data/shop'
 import useScrollReveal from '../hooks/useScrollReveal'
 import { BUSINESS, POLICY } from '../data/business'
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon } from './Icons'
+import WhatsAppButton from './WhatsAppButton'
 
 const TRUST = [
   'FREE SHIPPING ON ORDERS ABOVE ₹1,499',
@@ -201,6 +202,7 @@ export default function Layout() {
       </main>
       <Footer />
       <CartDrawer />
+      <WhatsAppButton />
     </div>
   )
 }
