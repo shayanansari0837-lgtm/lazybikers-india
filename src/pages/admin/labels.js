@@ -1,5 +1,6 @@
 // Shipping labels: opens a print-ready page with one 4×6 inch label per order.
 // From there the admin prints it, or picks "Save as PDF" in the print dialog.
+import JsBarcode from 'jsbarcode'
 import { BUSINESS } from '../../data/business'
 import { formatPrice } from '../../data/products'
 
@@ -12,6 +13,19 @@ const esc = (v) =>
 const phone = (p) => {
   const d = String(p || '').replace(/\D/g, '').slice(-10)
   return d.length === 10 ? `+91 ${d.slice(0, 5)} ${d.slice(5)}` : esc(p)
+}
+
+// Code128 barcode of the order number, as SVG markup (scannable by any barcode scanner).
+function barcode(text) {
+  try {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    JsBarcode(svg, String(text), { format: 'CODE128', width: 2, height: 46, margin: 0, displayValue: false, background: '#ffffff', lineColor: '#000000' })
+    svg.setAttribute('class', 'barcode')
+    svg.setAttribute('preserveAspectRatio', 'none')
+    return svg.outerHTML
+  } catch {
+    return '' // never block the label if a barcode cannot be made
+  }
 }
 
 const date = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -37,11 +51,12 @@ function label(o) {
     <header>
       <div class="brand">LAZY BIKERS<span>INDIA</span></div>
       <div class="order">
-        <small>ORDER</small>
-        <strong>${esc(o.order_number)}</strong>
-        <small>${esc(date(o.created_at))}</small>
+        <small>ORDER DATE</small>
+        <strong>${esc(date(o.created_at))}</strong>
       </div>
     </header>
+
+    <div class="code">${barcode(o.order_number)}<span>${esc(o.order_number)}</span></div>
 
     <div class="to">
       <small>SHIP TO</small>
@@ -55,7 +70,7 @@ function label(o) {
       <small>ITEMS (${totalQty})</small>
       <ul>
         ${shown.map((i) => `<li><span>${esc(i.name)}${i.variant ? ` <em>· ${esc(i.variant)}</em>` : ''}</span><b>× ${esc(i.qty)}</b></li>`).join('')}
-        ${more > 0 ? `<li class="more">+ ${more} more item${more === 1 ? '' : 's'}</li>` : ''}
+        <li class="more" data-more="${more}"${more > 0 ? '' : ' hidden'}>+ ${more} more item${more === 1 ? '' : 's'}</li>
       </ul>
     </div>
 
@@ -84,7 +99,10 @@ const CSS = `
   .brand { font-size: 13pt; font-weight: 900; letter-spacing: 0.5px; line-height: 1; white-space: nowrap; }
   .brand span { display: block; font-size: 7pt; letter-spacing: 4px; margin-top: 3px; }
   .order { text-align: right; }
-  .order strong { display: block; font-size: 13pt; font-family: 'Courier New', monospace; font-weight: 900; margin: 2px 0; white-space: nowrap; }
+  .order strong { display: block; font-size: 11pt; font-weight: 700; margin-top: 2px; white-space: nowrap; }
+  .code { text-align: center; padding-bottom: 0.06in; border-bottom: 2px solid #000; }
+  .code .barcode { display: block; width: 3.2in; height: 0.5in; margin: 0 auto; }
+  .code span { display: block; font-family: 'Courier New', monospace; font-size: 14pt; font-weight: 900; letter-spacing: 1px; margin-top: 3px; }
   .to { padding-bottom: 0.08in; border-bottom: 1px dashed #000; }
   .to .name { font-size: 15pt; font-weight: 900; margin: 3px 0 2px; line-height: 1.15; }
   .to .addr, .to .city { font-size: 10.5pt; line-height: 1.3; }
@@ -96,6 +114,7 @@ const CSS = `
   .items li em { font-style: normal; color: #333; }
   .items li b { white-space: nowrap; }
   .items li.more { font-style: italic; }
+  .items li[hidden] { display: none; }
   .pay { text-align: center; font-size: 15pt; font-weight: 900; padding: 0.06in; letter-spacing: 0.5px; }
   .pay-cod { background: #000; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .pay-paid { border: 2px solid #000; }
@@ -125,7 +144,23 @@ export function openLabels(orders) {
       <span>To download: choose <b>Save as PDF</b> as the printer.</span>
     </div>
     <main class="sheet">${orders.map(label).join('')}</main>
-    <script>window.addEventListener('load', function () { setTimeout(function () { window.print() }, 300) })</script>
+    <script>
+      // If a long address leaves too little room, drop items from the end and count them in "+ N more items".
+      function fitItems() {
+        document.querySelectorAll('.items').forEach(function (box) {
+          var more = box.querySelector('.more')
+          var n = Number(more.dataset.more) || 0
+          var rows = box.querySelectorAll('li:not(.more)')
+          for (var i = rows.length - 1; i > 0 && box.scrollHeight > box.clientHeight + 1; i--) {
+            rows[i].remove()
+            n++
+            more.hidden = false
+            more.textContent = '+ ' + n + ' more item' + (n === 1 ? '' : 's')
+          }
+        })
+      }
+      window.addEventListener('load', function () { fitItems(); setTimeout(function () { window.print() }, 300) })
+    </script>
   </body></html>`)
   win.document.close()
   return true
