@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import ProductCard from './components/ProductCard'
 import { SearchIcon } from './components/Icons'
-import { BRANDS, CATEGORIES, SPORTS_BANNER, averageRating, getCategory } from './data/products'
+import { BRANDS, CATEGORIES, SPORTS_BANNER, averageRating, getCategory, isBrandNew } from './data/products'
 import { useProducts } from './context/ProductsContext'
 import './Products.css'
 
 // Special collections that aren't a category.
 const SPECIAL = {
+  'brand-new': { name: 'Brand New', filter: isBrandNew },
+  'pre-owned': { name: 'Pre-Owned', filter: (p) => !isBrandNew(p) },
   'sports-cycles': { name: 'Sports Cycles', filter: (p) => p.tags.includes('sport') },
   'best-sellers': { name: 'Best Sellers', filter: (p) => p.tags.includes('bestseller') },
   'new-arrivals': { name: 'New Arrivals', filter: (p) => p.tags.includes('new') },
@@ -22,6 +24,8 @@ const BANNERS = {
   'cycle-parts': { eyebrow: 'Upgrade & repair', image: photo('1511994298241-608e28f14fde'), text: 'Genuine wheels, drivetrain and brake components to keep you rolling.' },
   accessories: { eyebrow: 'Complete your setup', image: photo('1507035895480-2b3156c31fc8'), text: 'Helmets, lights, locks and the essentials for every ride.' },
   apparel: { eyebrow: 'Ride in comfort', image: photo('1576435728678-68d0fbf94e91'), text: 'Jerseys, shorts and gloves built for long days in the saddle.' },
+  'brand-new': { eyebrow: 'Fresh • Unused • Boxed', image: photo('1507035895480-2b3156c31fc8'), text: 'Brand new bikes, parts and gear, never used, straight to you.' },
+  'pre-owned': { eyebrow: 'Inspected • Serviced • Ready to ride', image: photo('1485965120184-e220f721d03e'), text: 'Well-kept second-hand bikes and gear, checked and set up in our workshop.' },
   'sports-cycles': { eyebrow: 'Race • Tri • BMX • Fat', image: SPORTS_BANNER, text: 'Performance bikes for racing, triathlon, the skatepark and beyond.' },
   sale: { eyebrow: 'Limited-time offers', image: photo('1571068316344-75bc76f77890'), text: 'Our biggest savings on bikes, parts and gear, while stock lasts.' },
   'best-sellers': { eyebrow: 'Most loved by riders', image: photo('1485965120184-e220f721d03e'), text: 'The bikes and gear our customers come back for.' },
@@ -123,8 +127,17 @@ function Products() {
         {filtered.map((product) => <ProductCard key={product.id} product={product} />)}
         {filtered.length === 0 && (
           <div className="no-products">
-            <h3>No products found</h3>
-            <p>Try a different search, or clear the brand filter.</p>
+            {total === 0 ? (
+              <>
+                <h3>Nothing here yet</h3>
+                <p>New stock is on its way. Check back soon, or ask us on WhatsApp.</p>
+              </>
+            ) : (
+              <>
+                <h3>No products found</h3>
+                <p>Try a different search, or clear the brand filter.</p>
+              </>
+            )}
             <Link to="/shop" className="btn-outline">View all products</Link>
           </div>
         )}

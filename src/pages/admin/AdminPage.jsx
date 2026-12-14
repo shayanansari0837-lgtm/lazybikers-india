@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useProducts } from '../../context/ProductsContext'
-import { CATEGORIES, formatPrice } from '../../data/products'
+import { BRAND_NEW_TAG, CATEGORIES, conditionLabel, formatPrice } from '../../data/products'
 import { CloseIcon, EditIcon, EyeIcon, LogoutIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from '../../components/Icons'
 import ImportExcel from './ImportExcel'
 import Carts from './Carts'
@@ -142,6 +142,7 @@ function Dashboard({ email, me, onMeChanged }) {
   const [view, setView] = useState(null) // null = list, { product } = edit, { product: null } = new, { import: true } = Excel
   const [query, setQuery] = useState('')
   const [cat, setCat] = useState('')
+  const [cond, setCond] = useState('') // '' | 'new' | 'used'
   const [toast, setToast] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const isOwner = me.role === 'owner'
@@ -173,9 +174,10 @@ function Dashboard({ email, me, onMeChanged }) {
     const q = query.trim().toLowerCase()
     return products
       .filter((p) => (cat ? p.category === cat : true))
+      .filter((p) => (cond ? (cond === 'new') === p.tags.includes(BRAND_NEW_TAG) : true))
       .filter((p) => (q ? [p.name, p.brand, p.type].join(' ').toLowerCase().includes(q) : true))
       .sort((a, b) => b.id - a.id)
-  }, [products, query, cat])
+  }, [products, query, cat, cond])
 
   // Multi-select for deleting several products at once
   const [selected, setSelected] = useState(() => new Set())
@@ -214,6 +216,26 @@ function Dashboard({ email, me, onMeChanged }) {
     await reload()
     setSelected(new Set())
     setToast(`${data.length} product${data.length === 1 ? '' : 's'} deleted.`)
+  }
+
+  // Sets the condition of every selected product (stored as the 'brand-new' tag).
+  async function setConditionSelected(brandNew) {
+    const toChange = chosen.filter((p) => p.tags.includes(BRAND_NEW_TAG) !== brandNew)
+    const label = brandNew ? 'Brand New' : 'Pre-Owned'
+    if (!toChange.length) return setToast(`All selected products are already ${label}.`)
+    setBulkBusy(true)
+    const results = await Promise.all(toChange.map((p) => {
+      const tags = brandNew ? [...p.tags, BRAND_NEW_TAG] : p.tags.filter((t) => t !== BRAND_NEW_TAG)
+      return supabase.from('products').update({ tags }).eq('id', p.id).select('id')
+    }))
+    setBulkBusy(false)
+    const failed = results.find((r) => r.error)
+    const done = results.filter((r) => r.data?.length).length
+    await reload()
+    if (failed) return setToast('Could not update: ' + failed.error.message)
+    if (!done) return setToast('Could not update: no permission (check the products table policies in Supabase).')
+    setSelected(new Set())
+    setToast(`${done} product${done === 1 ? '' : 's'} marked ${label}.`)
   }
 
   async function remove(p) {
@@ -311,12 +333,19 @@ function Dashboard({ email, me, onMeChanged }) {
                   <option value="">All categories</option>
                   {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                 </select>
+                <select value={cond} onChange={(e) => setCond(e.target.value)} aria-label="Condition">
+                  <option value="">New &amp; pre-owned</option>
+                  <option value="new">Brand new only</option>
+                  <option value="used">Pre-owned only</option>
+                </select>
               </div>
 
               {chosen.length > 0 && (
                 <div className="adm-bulk" role="region" aria-label="Selected products">
                   <span><strong>{chosen.length}</strong> selected</span>
                   <button className="adm-link" onClick={() => setSelected(new Set())}>Clear selection</button>
+                  <button className="adm-btn adm-btn-light" onClick={() => setConditionSelected(true)} disabled={bulkBusy}>Mark Brand New</button>
+                  <button className="adm-btn adm-btn-light" onClick={() => setConditionSelected(false)} disabled={bulkBusy}>Mark Pre-Owned</button>
                   <button className="adm-btn adm-btn-danger" onClick={removeSelected} disabled={bulkBusy}>
                     <TrashIcon size={15} /> {bulkBusy ? 'Deleting…' : `Delete ${chosen.length} selected`}
                   </button>
@@ -353,9 +382,10 @@ function Dashboard({ email, me, onMeChanged }) {
                               <div>
                                 <strong>{p.name}</strong>
                                 <span className="adm-muted">{p.brand} · {p.type}</span>
-                                {p.tags.length > 0 && (
-                                  <span className="adm-tags">{p.tags.map((t) => <em key={t}>{t}</em>)}</span>
-                                )}
+                                <span className="adm-tags">
+                                  <em>{conditionLabel(p)}</em>
+                                  {p.tags.filter((t) => t !== BRAND_NEW_TAG).map((t) => <em key={t}>{t}</em>)}
+                                </span>
                               </div>
                             </div>
                           </td>

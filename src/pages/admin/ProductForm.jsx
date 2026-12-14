@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import ProductCard from '../../components/ProductCard'
-import { BRANDS, CATEGORIES, formatPrice, normalizeProduct } from '../../data/products'
+import { BRAND_NEW_TAG, BRANDS, CATEGORIES, formatPrice, normalizeProduct } from '../../data/products'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon, UploadIcon } from '../../components/Icons'
 
 const BUCKET = 'product-images'
@@ -60,6 +60,8 @@ export default function ProductForm({ product, products, onCancel, onSaved }) {
 
   /* ----- tags ----- */
   const toggleTag = (t) => set('tags', f.tags.includes(t) ? f.tags.filter((x) => x !== t) : [...f.tags, t])
+  // Condition is stored as the 'brand-new' tag: present = brand new, absent = pre-owned.
+  const setBrandNew = (on) => set('tags', on ? [...f.tags.filter((x) => x !== BRAND_NEW_TAG), BRAND_NEW_TAG] : f.tags.filter((x) => x !== BRAND_NEW_TAG))
 
   /* ----- variant options ----- */
   function addOption() {
@@ -386,6 +388,18 @@ export default function ProductForm({ product, products, onCancel, onSaved }) {
 
         {/* Sidebar */}
         <aside className="adm-form-side">
+          <section className="adm-card adm-section">
+            <h2>Condition</h2>
+            <label className="adm-check">
+              <input type="radio" name="condition" checked={!f.tags.includes(BRAND_NEW_TAG)} onChange={() => setBrandNew(false)} />
+              <span>Pre-owned (used)<small>Second-hand. Shows in "Pre-Owned"</small></span>
+            </label>
+            <label className="adm-check">
+              <input type="radio" name="condition" checked={f.tags.includes(BRAND_NEW_TAG)} onChange={() => setBrandNew(true)} />
+              <span>Brand new<small>Never used. Shows in "Brand New"</small></span>
+            </label>
+          </section>
+
           <section className="adm-card adm-section">
             <h2>Show in sections</h2>
             {TAGS.map((t) => (

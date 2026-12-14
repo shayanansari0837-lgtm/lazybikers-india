@@ -782,6 +782,17 @@ export function byCategory(list, slug) {
   return list.filter((p) => p.category === slug)
 }
 
+// Condition: a product is brand new when it carries the 'brand-new' tag.
+// Every other product is pre-owned (used), which is what most of the shop sells.
+// (Not the same as the 'new' tag, which means "new arrival": recently added.)
+export const BRAND_NEW_TAG = 'brand-new'
+// Photos for the two condition tiles on the home page.
+export const CONDITION_IMAGES = { brandNew: IMG.hybrid, preOwned: IMG.road2 }
+export const isBrandNew = (p) => p.tags.includes(BRAND_NEW_TAG)
+export const conditionLabel = (p) => (isBrandNew(p) ? 'Brand New' : 'Pre-Owned')
+export const brandNew = (list) => list.filter(isBrandNew)
+export const preOwned = (list) => list.filter((p) => !isBrandNew(p))
+
 // "You may also like": every other product, most similar first —
 // same type, then same category, then same brand, then everything else.
 export function similarProducts(list, product, limit = Infinity) {

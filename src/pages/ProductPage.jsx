@@ -9,7 +9,7 @@ import { ArrowIcon, ReturnIcon, ShieldIcon, TruckIcon } from '../components/Icon
 import { useCart } from '../context/CartContext'
 import { useProducts } from '../context/ProductsContext'
 import { POLICY } from '../data/business'
-import { averageRating, formatPrice, getCategory, getProduct, similarProducts } from '../data/products'
+import { averageRating, conditionLabel, formatPrice, getCategory, getProduct, isBrandNew, similarProducts } from '../data/products'
 import './ProductPage.css'
 
 // Reviews written by visitors are kept in the browser until a backend exists.
@@ -73,7 +73,11 @@ function ProductView({ product, products }) {
           badge={off > 0 && <span className="pcard-off">-{off}%</span>} />
 
         <div className="pdp-info">
-          <p className="pcard-brand">{product.brand} · {product.type}</p>
+          <p className="pcard-brand">
+            {product.brand} · {product.type}
+            <Link to={isBrandNew(product) ? '/collections/brand-new' : '/collections/pre-owned'}
+              className={'pcard-cond' + (isBrandNew(product) ? ' is-new' : '')}>{conditionLabel(product)}</Link>
+          </p>
           <h1>{product.name}</h1>
 
           <div className="pdp-meta">

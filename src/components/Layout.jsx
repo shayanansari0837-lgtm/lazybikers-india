@@ -68,6 +68,8 @@ function Header() {
 
         <nav className={menuOpen ? 'open' : ''}>
           <NavLink to="/" end>Home</NavLink>
+          <NavLink to="/collections/brand-new">Brand New</NavLink>
+          <NavLink to="/collections/pre-owned">Pre-Owned</NavLink>
           {CATEGORIES.map((c) => (
             <NavLink key={c.slug} to={`/collections/${c.slug}`}>{c.name}</NavLink>
           ))}
@@ -152,6 +154,8 @@ function Footer() {
 
         <div>
           <h3>Shop</h3>
+          <Link to="/collections/brand-new">Brand New</Link>
+          <Link to="/collections/pre-owned">Pre-Owned</Link>
           {CATEGORIES.map((c) => (
             <Link key={c.slug} to={`/collections/${c.slug}`}>{c.name}</Link>
           ))}

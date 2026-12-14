@@ -103,6 +103,7 @@ a { color: inherit; }
   padding: 6px 0;
   position: relative;
   transition: color 0.2s;
+  white-space: nowrap;
 }
 .navbar nav a::after {
   content: '';
@@ -322,6 +323,13 @@ a { color: inherit; }
 
 .pcard-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .pcard-brand { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+.pcard-body .pcard-brand { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+/* Condition chip: Pre-Owned (gold) or Brand New (dark) */
+.pcard-cond {
+  flex-shrink: 0; font-size: 10px; font-weight: 700; letter-spacing: 0.6px;
+  padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+}
+.pcard-cond.is-new { background: var(--ink); color: var(--card); }
 .pcard-title { font-size: 15px; font-weight: 600; text-decoration: none; line-height: 1.4; color: var(--ink); }
 .pcard-title:hover { color: var(--accent); }
 .pcard-rating { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); min-height: 14px; }
@@ -375,6 +383,7 @@ a { color: inherit; }
 .pcard-blend.has-cutout:hover .pcard-alt { opacity: 1; }
 .pcard-blend.has-cutout:hover .pcard-cut { opacity: 0; }
 .pcard-blend .pcard-body { padding: 10px 6px 0; text-align: center; align-items: center; }
+.pcard-blend .pcard-body .pcard-brand { justify-content: center; }
 .pcard-blend .pcard-price { margin-top: 2px; }
 .pcard-blend .pcard-btn {
   background: transparent; color: var(--ink); border: 1px solid var(--line-strong);
@@ -465,6 +474,8 @@ a { color: inherit; }
 .promo-tile p { font-size: 12px; font-weight: 600; letter-spacing: 2px; color: rgba(255,255,255,0.8); transition: color 0.4s; }
 .promo-tile h3 { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; margin: 8px 0 16px; }
 .promo-tile span { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.promo-tile small { display: block; max-width: 46%; margin: -6px 0 18px; font-size: 14px; line-height: 1.6; opacity: 0.85; }
+.promo-tile:not(.has-cutout) small { max-width: 380px; }
 
 /* With a cutout: product on a light panel (right side), dark text; photo on hover */
 .promo-tile.has-cutout { background: var(--surface); color: var(--ink); }
@@ -584,7 +595,7 @@ a { color: inherit; }
   .navbar nav a { font-size: 12.5px; }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .menu-toggle { display: inline-grid; }
   .navbar { height: 64px; padding: 0 12px; }
   .navbar nav {

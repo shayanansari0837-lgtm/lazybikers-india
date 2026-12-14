@@ -3,7 +3,7 @@ import ProductRow from '../components/ProductRow'
 import StarRating from '../components/StarRating'
 import { ArrowIcon, ReturnIcon, ShieldIcon, ToolIcon, TruckIcon } from '../components/Icons'
 import { POLICY } from '../data/business'
-import { BRANDS, CATEGORIES, byCategory, byTag, cutoutForImage } from '../data/products'
+import { BRANDS, CATEGORIES, CONDITION_IMAGES, brandNew, byCategory, byTag, cutoutForImage, preOwned } from '../data/products'
 import { useProducts } from '../context/ProductsContext'
 
 // Photo + (optional) background-removed cutout. The cutout shows by default,
@@ -27,6 +27,8 @@ const TESTIMONIALS = [
 export default function Home() {
   const { products } = useProducts()
   const sale = [...products].sort((a, b) => b.mrp - b.price - (a.mrp - a.price)).slice(0, 4)
+  const newItems = brandNew(products)
+  const usedItems = preOwned(products)
 
   return (
     <>
@@ -77,6 +79,28 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {/* Brand new vs pre-owned */}
+      <section className="promo-split condition-split reveal-stagger">
+        {[
+          { to: '/collections/brand-new', img: CONDITION_IMAGES.brandNew, eyebrow: 'FRESH • UNUSED', title: 'Brand New', text: 'Never ridden bikes, parts and gear.', count: newItems.length },
+          { to: '/collections/pre-owned', img: CONDITION_IMAGES.preOwned, eyebrow: 'INSPECTED • SERVICED', title: 'Pre-Owned', text: `Second-hand bikes and gear, ${POLICY.inspectionPoints}-point checked in our workshop.`, count: usedItems.length },
+        ].map((t) => (
+          <Link key={t.to} to={t.to} className={'promo-tile' + (cutoutForImage(t.img) ? ' has-cutout' : '')}>
+            <TileImages src={t.img} alt={t.title} />
+            <div className="promo-text">
+              <p>{t.eyebrow}</p>
+              <h3>{t.title}</h3>
+              <small>{t.text}</small>
+              <span>{t.count > 0 ? `Shop ${t.count} product${t.count === 1 ? '' : 's'}` : 'Shop now'} <ArrowIcon size={14} /></span>
+            </div>
+          </Link>
+        ))}
+      </section>
+
+      <ProductRow eyebrow="INSPECTED • SERVICED • READY TO RIDE" title="Pre-owned" products={usedItems} viewAll="/collections/pre-owned" tone="grey" />
+
+      <ProductRow eyebrow="FRESH • UNUSED" title="Brand new" products={newItems} viewAll="/collections/brand-new" />
 
       <ProductRow eyebrow="MOST LOVED BY RIDERS" title="Best sellers" products={byTag(products, 'bestseller')} viewAll="/collections/best-sellers" />
 

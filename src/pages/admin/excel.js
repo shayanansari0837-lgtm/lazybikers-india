@@ -1,7 +1,7 @@
 // Excel bulk import: the template definition, template download and file parsing.
 import readXlsxFile from 'read-excel-file/browser'
 import writeXlsxFile from 'write-excel-file/browser'
-import { CATEGORIES } from '../../data/products'
+import { BRAND_NEW_TAG, CATEGORIES } from '../../data/products'
 
 const IMAGE_COLS = 5
 
@@ -10,6 +10,7 @@ export const COLUMNS = [
   { key: 'name', title: 'Name *', width: 30, help: 'Product name, e.g. Premium Road Bicycle' },
   { key: 'brand', title: 'Brand *', width: 16, help: 'e.g. Trek, Giant, Shimano' },
   { key: 'category', title: 'Category *', width: 16, help: 'One of: ' + CATEGORIES.map((c) => c.name).join(', ') },
+  { key: 'condition', title: 'Condition', width: 14, help: 'New or Used. Leave empty for Used (pre-owned)' },
   { key: 'type', title: 'Type *', width: 18, help: 'e.g. Road Bike, Helmet, Water Bottle' },
   { key: 'price', title: 'Price *', width: 11, help: 'Selling price in rupees, numbers only, e.g. 45999' },
   { key: 'mrp', title: 'MRP', width: 11, help: 'Original price before discount. Leave empty if there is no discount' },
@@ -32,7 +33,7 @@ export const COLUMNS = [
 
 const EXAMPLES = [
   {
-    name: 'Urban Commuter Bicycle', brand: 'Giant', category: 'Bicycles', type: 'Hybrid Bike', price: 32999, mrp: 36999,
+    name: 'Urban Commuter Bicycle', brand: 'Giant', category: 'Bicycles', condition: 'Used', type: 'Hybrid Bike', price: 32999, mrp: 36999,
     stock: 8, offer: 'Free bell & lock with this bike', tags: 'new',
     image1: 'https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?w=900', image2: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=900',
     optionName: 'Frame Size', options: 'S (48cm), M (52cm), L (56cm)',
@@ -41,7 +42,7 @@ const EXAMPLES = [
     specs: 'Frame: Aluminium | Gears: 24-speed | Brakes: Mechanical disc | Weight: 12.4 kg',
   },
   {
-    name: 'Alloy Bottle Cage', brand: 'Specialized', category: 'Accessories', type: 'Bottle Cage', price: 599, mrp: '',
+    name: 'Alloy Bottle Cage', brand: 'Specialized', category: 'Accessories', condition: 'New', type: 'Bottle Cage', price: 599, mrp: '',
     stock: 25, offer: '', tags: 'bestseller',
     image1: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Bottle_cage.jpg/960px-Bottle_cage.jpg', image2: '',
     optionName: '', options: '',
@@ -83,7 +84,7 @@ const HEADER_TO_KEY = Object.fromEntries(COLUMNS.map((c) => [normHeader(c.title)
 Object.assign(HEADER_TO_KEY, {
   'product name': 'name', title: 'name', 'selling price': 'price', 'sale price': 'price', 'original price': 'mrp',
   image: 'image1', 'main image': 'image1', 'hover image': 'image2', option: 'optionName', variant: 'optionName',
-  'frame size': 'options', specs: 'specs', specification: 'specs', 'offer text': 'offer', quantity: 'stock',
+  'frame size': 'options', condition: 'condition', 'new or used': 'condition', specs: 'specs', specification: 'specs', 'offer text': 'offer', quantity: 'stock',
 })
 
 const toNumber = (v) => {
@@ -101,6 +102,14 @@ function findCategory(v) {
   if (alias[s]) return alias[s]
   return CATEGORIES.find((c) => c.slug.replace(/-/g, '') === s || c.name.toLowerCase().replace(/[^a-z]/g, '') === s ||
     c.slug.replace(/-/g, '').replace(/s$/, '') === s.replace(/s$/, ''))?.slug || null
+}
+
+// Condition column: true = brand new, false = pre-owned (also when empty), null = not understood.
+function findCondition(v) {
+  const s = clean(v).toLowerCase().replace(/[^a-z]/g, '')
+  if (!s || ['used', 'preowned', 'secondhand', 'old', 'refurbished'].includes(s)) return false
+  if (['new', 'brandnew', 'fresh', 'unused'].includes(s)) return true
+  return null
 }
 
 function findTag(t) {
@@ -141,7 +150,9 @@ export async function parseExcel(file, existing) {
     const stockRaw = toNumber(r.stock)
     const images = Array.from({ length: IMAGE_COLS }, (_, n) => clean(r['image' + (n + 1)])).filter(Boolean)
     const tagWords = splitList(r.tags, /[,;|]/)
+    const brandNew = findCondition(r.condition)
     const tags = [...new Set(tagWords.map(findTag).filter(Boolean))]
+    if (brandNew) tags.push(BRAND_NEW_TAG)
     const options = splitList(r.options, /[,;|]/)
     const specs = {}
     for (const part of splitList(r.specs, /[|\n]/)) {
@@ -155,6 +166,7 @@ export async function parseExcel(file, existing) {
     else if (seen.has(name.toLowerCase())) errors.push('This name appears twice in the file')
     if (!clean(r.brand)) errors.push('Brand is missing')
     if (!category) errors.push(clean(r.category) ? `Unknown category "${clean(r.category)}"` : 'Category is missing')
+    if (brandNew == null) errors.push(`Unknown condition "${clean(r.condition)}" (write New or Used)`)
     if (!clean(r.type)) errors.push('Type is missing')
     if (price == null || !(price > 0)) errors.push('Price must be a number greater than 0')
     if (mrpRaw != null && !(mrpRaw >= 0)) errors.push('MRP must be a number')

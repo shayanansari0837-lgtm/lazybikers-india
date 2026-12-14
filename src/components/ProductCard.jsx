@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
-import { averageRating, cutoutFor, formatPrice } from '../data/products'
+import { averageRating, conditionLabel, cutoutFor, formatPrice, isBrandNew } from '../data/products'
 import StarRating from './StarRating'
 
 // Cards show the background-free photo (product.cutout) when there is one, and
@@ -27,7 +27,10 @@ export default function ProductCard({ product, variant }) {
       </Link>
 
       <div className="pcard-body">
-        <p className="pcard-brand">{product.brand}</p>
+        <p className="pcard-brand">
+          <span>{product.brand}</span>
+          <span className={'pcard-cond' + (isBrandNew(product) ? ' is-new' : '')}>{conditionLabel(product)}</span>
+        </p>
         <Link to={`/product/${product.slug}`} className="pcard-title">{product.name}</Link>
 
         <div className="pcard-rating">
