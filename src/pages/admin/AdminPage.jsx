@@ -300,7 +300,7 @@ function Dashboard({ email, me, onMeChanged }) {
         ) : view?.import ? (
           <ImportExcel products={products} onCancel={() => setView(null)} onDone={onSaved} />
         ) : view ? (
-          <ProductForm product={view.product} products={products} onCancel={() => setView(null)} onSaved={onSaved} />
+          <ProductForm product={view.product} condition={view.condition} products={products} onCancel={() => setView(null)} onSaved={onSaved} />
         ) : (
           <>
             <div className="adm-head">
@@ -310,7 +310,8 @@ function Dashboard({ email, me, onMeChanged }) {
               </div>
               <div className="adm-head-actions">
                 <button className="adm-btn adm-btn-ghost" onClick={() => setView({ import: true })}><UploadIcon size={16} /> Import from Excel</button>
-                <button className="adm-btn adm-btn-accent" onClick={() => setView({ product: null })}><PlusIcon size={17} /> Add product</button>
+                <button className="adm-btn adm-btn-accent" onClick={() => setView({ product: null, condition: 'new' })}><PlusIcon size={17} /> Add Brand New</button>
+                <button className="adm-btn adm-btn-accent" onClick={() => setView({ product: null, condition: 'used' })}><PlusIcon size={17} /> Add Pre-Owned</button>
               </div>
             </div>
 

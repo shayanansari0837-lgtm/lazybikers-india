@@ -82,7 +82,7 @@
 .adm-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; flex: 1; min-width: 0; }
 .adm-field > span { font-size: 13px; font-weight: 600; color: var(--ink); }
 .adm-field small, .adm-check small { font-weight: 400; color: var(--muted); }
-.adm input:not([type='checkbox']), .adm select, .adm textarea,
+.adm input:not([type='checkbox']):not([type='radio']), .adm select, .adm textarea,
 .adm-login input {
   width: 100%;
   padding: 10px 12px;
@@ -122,6 +122,23 @@
 }
 .adm-check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); }
 .adm-check span { display: flex; flex-direction: column; gap: 2px; }
+
+/* Condition: two big choices (Brand New / Pre-Owned) at the top of the product form */
+.adm-cond { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.adm-cond-opt {
+  position: relative;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 16px 16px 16px 46px;
+  border: 1.5px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--card); cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.adm-cond-opt:hover { border-color: var(--ink); }
+.adm-cond-opt input { position: absolute; left: 16px; top: 18px; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.adm-cond-opt strong { font-size: 16px; }
+.adm-cond-opt small { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.adm-cond-opt.active { border-color: var(--ink); background: var(--accent-soft); box-shadow: 0 0 0 3px rgba(20, 23, 28, 0.08); }
+@media (max-width: 560px) { .adm-cond { grid-template-columns: 1fr; } }
 
 /* Layout */
 .adm { min-height: 100vh; background: var(--surface); }

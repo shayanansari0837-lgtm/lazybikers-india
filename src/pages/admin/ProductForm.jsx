@@ -10,13 +10,18 @@ const TAGS = [
   { value: 'new', label: 'New arrival', hint: 'Shows in "New arrivals" + badge' },
   { value: 'sport', label: 'Sports cycle', hint: 'Shows in "Sports cycles"' },
 ]
+const CONDITION_OPTIONS = [
+  { value: 'new', label: 'Brand New', hint: 'Never used. Shows in "Brand New" on the website.' },
+  { value: 'used', label: 'Pre-Owned', hint: 'Second-hand. Shows in "Pre-Owned" on the website.' },
+]
 const VARIANT_LABELS = ['Frame Size', 'Wheel Size', 'Size', 'Colour', 'Capacity']
 
 const slugify = (s) =>
   s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
 
-function toForm(p) {
+function toForm(p, condition) {
   return {
+    condition: p ? (p.tags?.includes(BRAND_NEW_TAG) ? 'new' : 'used') : condition || '',
     name: p?.name || '',
     brand: p?.brand || '',
     category: p?.category || 'bicycles',
@@ -25,7 +30,7 @@ function toForm(p) {
     mrp: p ? String(p.mrp) : '',
     stock: p?.stock == null ? '' : String(p.stock),
     offer: p?.offer || '',
-    tags: p?.tags || [],
+    tags: (p?.tags || []).filter((t) => t !== BRAND_NEW_TAG), // condition is kept separately
     images: p?.images || [],
     cutout: p?.cutout || '',
     hasVariant: Boolean(p?.variant),
@@ -38,9 +43,10 @@ function toForm(p) {
 }
 
 // Add / edit form. `product` is null when adding a new one.
-export default function ProductForm({ product, products, onCancel, onSaved }) {
+// `condition` ('new' | 'used') pre-selects Brand New / Pre-Owned when adding.
+export default function ProductForm({ product, products, condition, onCancel, onSaved }) {
   const isNew = !product
-  const [f, setF] = useState(() => toForm(product))
+  const [f, setF] = useState(() => toForm(product, condition))
   const [optionInput, setOptionInput] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [uploading, setUploading] = useState('')
@@ -60,8 +66,6 @@ export default function ProductForm({ product, products, onCancel, onSaved }) {
 
   /* ----- tags ----- */
   const toggleTag = (t) => set('tags', f.tags.includes(t) ? f.tags.filter((x) => x !== t) : [...f.tags, t])
-  // Condition is stored as the 'brand-new' tag: present = brand new, absent = pre-owned.
-  const setBrandNew = (on) => set('tags', on ? [...f.tags.filter((x) => x !== BRAND_NEW_TAG), BRAND_NEW_TAG] : f.tags.filter((x) => x !== BRAND_NEW_TAG))
 
   /* ----- variant options ----- */
   function addOption() {
@@ -140,7 +144,7 @@ export default function ProductForm({ product, products, onCancel, onSaved }) {
       mrp,
       stock: f.stock === '' ? null : Math.max(0, Math.floor(Number(f.stock))),
       offer: f.offer.trim() || null,
-      tags: f.tags,
+      tags: f.condition === 'new' ? [...f.tags, BRAND_NEW_TAG] : f.tags, // condition is stored as the 'brand-new' tag
       images: f.images,
       cutout: f.cutout || null,
       variant: f.hasVariant && f.variantOptions.length ? { label: f.variantLabel.trim() || 'Size', options: f.variantOptions } : null,
@@ -152,6 +156,7 @@ export default function ProductForm({ product, products, onCancel, onSaved }) {
 
   function validate(row) {
     if (!row.name) return 'Please enter the product name.'
+    if (!f.condition) return 'Please choose Brand New or Pre-Owned (at the top of the form).'
     if (!row.brand) return 'Please enter the brand.'
     if (!row.type) return 'Please enter the product type (e.g. Road Bike, Helmet).'
     if (!(row.price > 0)) return 'Please enter a selling price greater than 0.'
@@ -208,6 +213,20 @@ export default function ProductForm({ product, products, onCancel, onSaved }) {
 
       <div className="adm-form-grid">
         <div className="adm-form-main">
+          {/* Condition */}
+          <section className="adm-card adm-section">
+            <h2>Condition *</h2>
+            <div className="adm-cond" role="radiogroup" aria-label="Condition">
+              {CONDITION_OPTIONS.map((o) => (
+                <label key={o.value} className={'adm-cond-opt' + (f.condition === o.value ? ' active' : '')}>
+                  <input type="radio" name="condition" value={o.value} checked={f.condition === o.value} onChange={() => set('condition', o.value)} />
+                  <strong>{o.label}</strong>
+                  <small>{o.hint}</small>
+                </label>
+              ))}
+            </div>
+          </section>
+
           {/* Basic info */}
           <section className="adm-card adm-section">
             <h2>Basic details</h2>
@@ -388,18 +407,6 @@ export default function ProductForm({ product, products, onCancel, onSaved }) {
 
         {/* Sidebar */}
         <aside className="adm-form-side">
-          <section className="adm-card adm-section">
-            <h2>Condition</h2>
-            <label className="adm-check">
-              <input type="radio" name="condition" checked={!f.tags.includes(BRAND_NEW_TAG)} onChange={() => setBrandNew(false)} />
-              <span>Pre-owned (used)<small>Second-hand. Shows in "Pre-Owned"</small></span>
-            </label>
-            <label className="adm-check">
-              <input type="radio" name="condition" checked={f.tags.includes(BRAND_NEW_TAG)} onChange={() => setBrandNew(true)} />
-              <span>Brand new<small>Never used. Shows in "Brand New"</small></span>
-            </label>
-          </section>
-
           <section className="adm-card adm-section">
             <h2>Show in sections</h2>
             {TAGS.map((t) => (
