@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { visitorId } from '../lib/visitor'
 
 const CartContext = createContext(null)
 
@@ -9,20 +10,6 @@ function loadCart() {
     return JSON.parse(localStorage.getItem('lb-cart')) || []
   } catch {
     return []
-  }
-}
-
-// Anonymous id for this browser, so the shop owner can see saved carts in the admin.
-function visitorId() {
-  try {
-    let id = localStorage.getItem('lb-visitor')
-    if (!id || !/^[a-z0-9]{16,40}$/.test(id)) {
-      id = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/[^a-z0-9]/g, '').slice(0, 32)
-      localStorage.setItem('lb-visitor', id)
-    }
-    return id
-  } catch {
-    return null
   }
 }
 

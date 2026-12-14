@@ -6,6 +6,7 @@ import { BRAND_NEW_TAG, CATEGORIES, conditionLabel, formatPrice } from '../../da
 import { CloseIcon, EditIcon, EyeIcon, LogoutIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from '../../components/Icons'
 import ImportExcel from './ImportExcel'
 import Carts from './Carts'
+import Analytics from './Analytics'
 import Devices from './Devices'
 import Orders from './Orders'
 import PasswordInput from './PasswordInput'
@@ -147,6 +148,7 @@ function Dashboard({ email, me, onMeChanged }) {
   const [showPassword, setShowPassword] = useState(false)
   const isOwner = me.role === 'owner'
   const canProducts = me.role !== 'staff' // staff cannot see or change products
+  const canAnalytics = isOwner || me.role === 'legacy' // analytics: owner only (or the single admin before team.sql)
   const home = canProducts ? 'products' : 'orders'
   const [section, setSection] = useState(home) // 'products' | 'orders' | 'carts' | 'team' | 'devices'
   const [newOrders, setNewOrders] = useState(0)
@@ -268,6 +270,7 @@ function Dashboard({ email, me, onMeChanged }) {
                 Orders {newOrders > 0 && <b>{newOrders}</b>}
               </button>
               <button className={section === 'carts' ? 'active' : ''} onClick={() => { setSection('carts'); setView(null) }}>Carts</button>
+              {canAnalytics && <button className={section === 'analytics' ? 'active' : ''} onClick={() => { setSection('analytics'); setView(null) }}>Analytics</button>}
               {isOwner && (
                 <>
                   <button className={section === 'team' ? 'active' : ''} onClick={() => { setSection('team'); setView(null) }}>Team</button>
@@ -293,6 +296,8 @@ function Dashboard({ email, me, onMeChanged }) {
           <Team me={me} setToast={setToast} onMeChanged={() => { setSection('orders'); onMeChanged() }} />
         ) : section === 'devices' && isOwner ? (
           <Devices setToast={setToast} />
+        ) : section === 'analytics' && canAnalytics ? (
+          <Analytics />
         ) : section === 'carts' ? (
           <Carts setToast={setToast} />
         ) : section === 'orders' || !canProducts ? (

@@ -263,6 +263,7 @@ function Privacy() {
       <ul>
         <li><strong>When you place an order:</strong> your name, phone number, email (optional), delivery address, and GST details if you add them. We use these to confirm, deliver and support your order.</li>
         <li><strong>Your cart:</strong> the products in your cart are saved with a random visitor ID (not your name), so we can understand which products people are interested in.</li>
+        <li><strong>Pages you visit:</strong> we record which pages of this website are opened, the type of device (mobile, tablet or computer), the browser, and the website or app you came from (for example Google or Instagram), using the same random visitor ID. We do not record your IP address or location. If you place an order, it is linked to the pages you viewed before ordering. These records are deleted after 90 days and help us improve the shop.</li>
         <li><strong>At checkout:</strong> once you type a valid phone number, it is saved with your cart so we can call or WhatsApp you if you need help completing your order.</li>
         <li><strong>On your device:</strong> your browser stores your cart and any reviews you write, so they are still there when you come back.</li>
       </ul>

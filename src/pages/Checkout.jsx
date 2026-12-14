@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { supabase } from '../lib/supabase'
+import { trackOrder } from '../lib/analytics'
 import { formatPrice } from '../data/products'
 import { DELIVERY_NOTE, STATES, shippingFor } from '../data/shop'
 import { CheckIcon, ShieldIcon, TruckIcon } from '../components/Icons'
@@ -133,6 +134,7 @@ export default function Checkout() {
       return
     }
     setPlaced({ number: data.order_number, total: Number(data.total), phone: f.phone })
+    trackOrder(data.order_number)
     setF((prev) => ({ ...prev, note: '' }))
     clearCart()
     window.scrollTo(0, 0)

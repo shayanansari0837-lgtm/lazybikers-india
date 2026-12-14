@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useCart } from '../context/CartContext'
 import { CATEGORIES, formatPrice } from '../data/products'
 import useScrollReveal from '../hooks/useScrollReveal'
+import { trackPageView } from '../lib/analytics'
 import { BUSINESS, POLICY } from '../data/business'
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon } from './Icons'
 import WhatsAppButton from './WhatsAppButton'
@@ -192,6 +193,7 @@ export default function Layout() {
   useScrollReveal()
   useEffect(() => {
     window.scrollTo(0, 0)
+    trackPageView(pathname)
   }, [pathname])
 
   return (
