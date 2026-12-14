@@ -10,7 +10,7 @@ export const COLUMNS = [
   { key: 'name', title: 'Name *', width: 30, help: 'Product name, e.g. Premium Road Bicycle' },
   { key: 'brand', title: 'Brand *', width: 16, help: 'e.g. Trek, Giant, Shimano' },
   { key: 'category', title: 'Category *', width: 16, help: 'One of: ' + CATEGORIES.map((c) => c.name).join(', ') },
-  { key: 'condition', title: 'Condition', width: 14, help: 'New or Used. Leave empty for Used (pre-owned)' },
+  { key: 'condition', title: 'Condition', width: 14, help: 'Optional: New or Used. Leave empty and the import you chose (Brand New or Pre-Owned) decides' },
   { key: 'type', title: 'Type *', width: 18, help: 'e.g. Road Bike, Helmet, Water Bottle' },
   { key: 'price', title: 'Price *', width: 11, help: 'Selling price in rupees, numbers only, e.g. 45999' },
   { key: 'mrp', title: 'MRP', width: 11, help: 'Original price before discount. Leave empty if there is no discount' },
@@ -33,7 +33,7 @@ export const COLUMNS = [
 
 const EXAMPLES = [
   {
-    name: 'Urban Commuter Bicycle', brand: 'Giant', category: 'Bicycles', condition: 'Used', type: 'Hybrid Bike', price: 32999, mrp: 36999,
+    name: 'Urban Commuter Bicycle', brand: 'Giant', category: 'Bicycles', condition: '', type: 'Hybrid Bike', price: 32999, mrp: 36999,
     stock: 8, offer: 'Free bell & lock with this bike', tags: 'new',
     image1: 'https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?w=900', image2: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=900',
     optionName: 'Frame Size', options: 'S (48cm), M (52cm), L (56cm)',
@@ -42,7 +42,7 @@ const EXAMPLES = [
     specs: 'Frame: Aluminium | Gears: 24-speed | Brakes: Mechanical disc | Weight: 12.4 kg',
   },
   {
-    name: 'Alloy Bottle Cage', brand: 'Specialized', category: 'Accessories', condition: 'New', type: 'Bottle Cage', price: 599, mrp: '',
+    name: 'Alloy Bottle Cage', brand: 'Specialized', category: 'Accessories', condition: '', type: 'Bottle Cage', price: 599, mrp: '',
     stock: 25, offer: '', tags: 'bestseller',
     image1: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Bottle_cage.jpg/960px-Bottle_cage.jpg', image2: '',
     optionName: '', options: '',
@@ -122,7 +122,9 @@ function findTag(t) {
 
 // Reads the uploaded .xlsx file and returns one entry per filled row:
 // { line, product, errors[] }. `existing` is the current product list (to catch duplicates).
-export async function parseExcel(file, existing) {
+// `condition` ('new' | 'used') is the import the admin chose: rows with an empty
+// Condition cell get it, rows that say the opposite are flagged.
+export async function parseExcel(file, existing, condition = 'used') {
   const sheets = await readXlsxFile(file)
   const sheet = sheets.find((s) => s.sheet.toLowerCase() === 'products') || sheets[0]
   const rows = sheet?.data || []
@@ -150,7 +152,9 @@ export async function parseExcel(file, existing) {
     const stockRaw = toNumber(r.stock)
     const images = Array.from({ length: IMAGE_COLS }, (_, n) => clean(r['image' + (n + 1)])).filter(Boolean)
     const tagWords = splitList(r.tags, /[,;|]/)
-    const brandNew = findCondition(r.condition)
+    const written = clean(r.condition)
+    const rowNew = findCondition(r.condition) // null = not understood
+    const brandNew = written ? rowNew : condition === 'new'
     const tags = [...new Set(tagWords.map(findTag).filter(Boolean))]
     if (brandNew) tags.push(BRAND_NEW_TAG)
     const options = splitList(r.options, /[,;|]/)
@@ -166,7 +170,10 @@ export async function parseExcel(file, existing) {
     else if (seen.has(name.toLowerCase())) errors.push('This name appears twice in the file')
     if (!clean(r.brand)) errors.push('Brand is missing')
     if (!category) errors.push(clean(r.category) ? `Unknown category "${clean(r.category)}"` : 'Category is missing')
-    if (brandNew == null) errors.push(`Unknown condition "${clean(r.condition)}" (write New or Used)`)
+    if (written && rowNew == null) errors.push(`Unknown condition "${written}" (write New or Used, or leave it empty)`)
+    else if (written && rowNew !== (condition === 'new')) {
+      errors.push(`Condition says "${written}", but this is a ${condition === 'new' ? 'Brand New' : 'Pre-Owned'} import. Clear the Condition cell, or use the other import.`)
+    }
     if (!clean(r.type)) errors.push('Type is missing')
     if (price == null || !(price > 0)) errors.push('Price must be a number greater than 0')
     if (mrpRaw != null && !(mrpRaw >= 0)) errors.push('MRP must be a number')

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useProducts } from '../../context/ProductsContext'
@@ -139,7 +139,7 @@ function Login({ notice, onTyping }) {
 
 function Dashboard({ email, me, onMeChanged }) {
   const { products, error: loadError, reload } = useProducts()
-  const [view, setView] = useState(null) // null = list, { product } = edit, { product: null } = new, { import: true } = Excel
+  const [view, setView] = useState(null) // null = list, { product } = edit, { product: null } = new, { import: 'new' | 'used' } = Excel
   const [query, setQuery] = useState('')
   const [cat, setCat] = useState('')
   const [cond, setCond] = useState('') // '' | 'new' | 'used'
@@ -298,7 +298,7 @@ function Dashboard({ email, me, onMeChanged }) {
         ) : section === 'orders' || !canProducts ? (
           <Orders setToast={setToast} onCountNew={setNewOrders} />
         ) : view?.import ? (
-          <ImportExcel products={products} onCancel={() => setView(null)} onDone={onSaved} />
+          <ImportExcel products={products} condition={view.import} onCancel={() => setView(null)} onDone={onSaved} />
         ) : view ? (
           <ProductForm product={view.product} condition={view.condition} products={products} onCancel={() => setView(null)} onSaved={onSaved} />
         ) : (
@@ -309,7 +309,7 @@ function Dashboard({ email, me, onMeChanged }) {
                 <p className="adm-muted">Signed in as {email}</p>
               </div>
               <div className="adm-head-actions">
-                <button className="adm-btn adm-btn-ghost" onClick={() => setView({ import: true })}><UploadIcon size={16} /> Import from Excel</button>
+                <ImportMenu onPick={(condition) => setView({ import: condition })} />
                 <button className="adm-btn adm-btn-accent" onClick={() => setView({ product: null, condition: 'new' })}><PlusIcon size={17} /> Add Brand New</button>
                 <button className="adm-btn adm-btn-accent" onClick={() => setView({ product: null, condition: 'used' })}><PlusIcon size={17} /> Add Pre-Owned</button>
               </div>
@@ -418,6 +418,46 @@ function Dashboard({ email, me, onMeChanged }) {
 
       {showPassword && <PasswordDialog onClose={() => setShowPassword(false)} onDone={(m) => { setShowPassword(false); setToast(m) }} />}
       {toast && <div className="adm-toast" role="status">{toast}</div>}
+    </div>
+  )
+}
+
+// "Import from Excel" opens a small menu: import Brand New or Pre-Owned listings.
+function ImportMenu({ onPick }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const pick = (condition) => { setOpen(false); onPick(condition) }
+
+  return (
+    <div className="adm-menu-wrap" ref={ref}>
+      <button type="button" className="adm-btn adm-btn-ghost" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <UploadIcon size={16} /> Import from Excel <span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="adm-menu" role="menu">
+          <button type="button" role="menuitem" onClick={() => pick('new')}>
+            <strong>Import Brand New listings</strong>
+            <small>Every product in the file is added as Brand New</small>
+          </button>
+          <button type="button" role="menuitem" onClick={() => pick('used')}>
+            <strong>Import Pre-Owned listings</strong>
+            <small>Every product in the file is added as Pre-Owned</small>
+          </button>
+        </div>
+      )}
     </div>
   )
 }

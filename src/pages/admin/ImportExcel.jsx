@@ -1,14 +1,22 @@
 import { useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { CATEGORIES, formatPrice } from '../../data/products'
+import { CATEGORIES, conditionLabel, formatPrice } from '../../data/products'
 import { UploadIcon } from '../../components/Icons'
 import { downloadTemplate, parseExcel } from './excel'
 
 const slugify = (s) =>
   s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
 
+const CONDITIONS = [
+  { value: 'new', label: 'Brand New', hint: 'Every product in the file is added as Brand New.' },
+  { value: 'used', label: 'Pre-Owned', hint: 'Every product in the file is added as Pre-Owned.' },
+]
+
 // Bulk-add products from an Excel (.xlsx) file.
-export default function ImportExcel({ products, onCancel, onDone }) {
+// `condition` ('new' | 'used') is the import chosen from the products list.
+export default function ImportExcel({ products, condition: initialCondition = 'used', onCancel, onDone }) {
+  const [condition, setCondition] = useState(initialCondition)
+  const lastFile = useRef(null) // re-read when the condition is changed after uploading
   const [rows, setRows] = useState(null) // parsed rows, null = no file yet
   const [fileName, setFileName] = useState('')
   const [error, setError] = useState('')
@@ -42,8 +50,9 @@ export default function ImportExcel({ products, onCancel, onDone }) {
     setBusy('')
   }
 
-  async function onFile(file) {
+  async function onFile(file, cond = condition) {
     if (!file) return
+    lastFile.current = file
     setError('')
     setRows(null)
     setSkipped(new Set())
@@ -53,7 +62,7 @@ export default function ImportExcel({ products, onCancel, onDone }) {
     }
     setBusy('Reading file…')
     try {
-      const parsed = await parseExcel(file, products)
+      const parsed = await parseExcel(file, products, cond)
       if (!parsed.length) setError('No products found in the file. Fill your products in the "Products" sheet, one per row.')
       setRows(parsed)
       setFileName(file.name)
@@ -100,11 +109,25 @@ export default function ImportExcel({ products, onCancel, onDone }) {
       <div className="adm-head">
         <div>
           <button type="button" className="adm-link" onClick={onCancel}>← Back to products</button>
-          <h1>Import products from Excel</h1>
+          <h1>Import {condition === 'new' ? 'Brand New' : 'Pre-Owned'} products from Excel</h1>
         </div>
       </div>
 
       {error && <p className="adm-error">{error}</p>}
+
+      <section className="adm-card adm-section adm-import-cond">
+        <h2>These products are</h2>
+        <div className="adm-cond" role="radiogroup" aria-label="Condition">
+          {CONDITIONS.map((o) => (
+            <label key={o.value} className={'adm-cond-opt' + (condition === o.value ? ' active' : '')}>
+              <input type="radio" name="import-condition" value={o.value} checked={condition === o.value} disabled={Boolean(busy)}
+                onChange={() => { setCondition(o.value); if (lastFile.current) onFile(lastFile.current, o.value) }} />
+              <strong>{o.label}</strong>
+              <small>{o.hint}</small>
+            </label>
+          ))}
+        </div>
+      </section>
 
       <div className="adm-steps">
         <section className="adm-card adm-section adm-step">
@@ -128,7 +151,7 @@ export default function ImportExcel({ products, onCancel, onDone }) {
           <span className="adm-step-no">3</span>
           <div>
             <h2>Upload the file</h2>
-            <p className="adm-hint">Nothing is added yet — you will see a preview first.</p>
+            <p className="adm-hint">Nothing is added yet — you will see a preview first. All products will be added as <strong>{condition === 'new' ? 'Brand New' : 'Pre-Owned'}</strong>.</p>
             <button type="button" className="adm-btn adm-btn-dark" onClick={() => fileRef.current?.click()} disabled={Boolean(busy)}>
               <UploadIcon size={16} /> {busy && !rows ? busy : 'Choose Excel file'}
             </button>
@@ -167,6 +190,7 @@ export default function ImportExcel({ products, onCancel, onDone }) {
                   <th>Row</th>
                   <th>Product</th>
                   <th>Category</th>
+                  <th>Condition</th>
                   <th>Price</th>
                   <th>Photos</th>
                   <th>Status</th>
@@ -190,6 +214,7 @@ export default function ImportExcel({ products, onCancel, onDone }) {
                       </div>
                     </td>
                     <td>{CATEGORIES.find((c) => c.slug === p.category)?.name || '—'}</td>
+                    <td>{conditionLabel(p)}</td>
                     <td>
                       {p.price > 0 ? formatPrice(p.price) : '—'}
                       {p.mrp > p.price && <s className="adm-muted"> {formatPrice(p.mrp)}</s>}

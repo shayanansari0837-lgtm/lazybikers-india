@@ -140,6 +140,24 @@
 .adm-cond-opt.active { border-color: var(--ink); background: var(--accent-soft); box-shadow: 0 0 0 3px rgba(20, 23, 28, 0.08); }
 @media (max-width: 560px) { .adm-cond { grid-template-columns: 1fr; } }
 
+/* Small dropdown menu (Import from Excel → Brand New / Pre-Owned) */
+.adm-menu-wrap { position: relative; }
+.adm-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 30;
+  min-width: 290px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.adm-menu button {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 12px; border: 0; border-radius: 6px;
+  background: none; font: inherit; text-align: left; cursor: pointer; color: var(--ink);
+}
+.adm-menu button:hover, .adm-menu button:focus-visible { background: var(--surface); outline: none; }
+.adm-menu strong { font-size: 14px; }
+.adm-menu small { font-size: 12px; color: var(--muted); }
+
 /* Layout */
 .adm { min-height: 100vh; background: var(--surface); }
 .adm-top {
@@ -329,6 +347,7 @@
 /* Excel import */
 .adm-head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .adm-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+.adm-import-cond { margin-bottom: 16px; }
 .adm-step { display: flex; gap: 14px; align-items: flex-start; }
 .adm-step h2 { margin: 2px 0 10px; font-size: 16px; }
 .adm-step .adm-hint { margin: 0 0 14px; }
