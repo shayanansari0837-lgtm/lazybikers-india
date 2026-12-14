@@ -667,3 +667,4 @@
 .adm-ship-url, .adm-ship-actions { grid-column: 1 / -1; }
 .adm-ship-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
 .adm-drawer h3 small { font-weight: 400; font-size: 12px; margin-left: 6px; }
+.adm-label-btn { width: 100%; justify-content: center; margin-bottom: 18px; }

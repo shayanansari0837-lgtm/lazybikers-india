@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { formatPrice } from '../../data/products'
 import { ChatIcon, CloseIcon, SearchIcon, TrashIcon } from '../../components/Icons'
 import { downloadOrdersReport, filterOrders, rangeFor, ymd } from './report'
+import { openLabels } from './labels'
 
 const STATUSES = [
   { value: 'new', label: 'New' },
@@ -24,6 +25,7 @@ export default function Orders({ setToast, onCountNew }) {
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState(null)
   const [showReport, setShowReport] = useState(false)
+  const [selected, setSelected] = useState(() => new Set()) // order ids ticked for labels
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false })
@@ -86,6 +88,35 @@ export default function Orders({ setToast, onCountNew }) {
 
   const open = orders?.find((o) => o.id === openId)
 
+  // ----- shipping labels -----
+  const chosen = (orders || []).filter((o) => selected.has(o.id))
+  const allVisibleChosen = list.length > 0 && list.every((o) => selected.has(o.id))
+
+  function toggle(id) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  function toggleAllVisible() {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (allVisibleChosen) list.forEach((o) => next.delete(o.id))
+      else list.forEach((o) => next.add(o.id))
+      return next
+    })
+  }
+
+  function printLabels(picked) {
+    if (!picked.length) return
+    const cancelled = picked.filter((o) => o.status === 'cancelled').length
+    if (cancelled && !window.confirm(`${cancelled} of these orders ${cancelled === 1 ? 'is' : 'are'} cancelled. Print ${cancelled === 1 ? 'its label' : 'their labels'} anyway?`)) return
+    if (!openLabels(picked)) setToast('Your browser blocked the labels tab. Allow pop-ups for this site and try again.')
+  }
+
   return (
     <>
       <div className="adm-head">
@@ -120,10 +151,26 @@ export default function Orders({ setToast, onCountNew }) {
           </select>
         </div>
 
+        {chosen.length > 0 ? (
+          <div className="adm-bulk" role="region" aria-label="Selected orders">
+            <span><strong>{chosen.length}</strong> selected</span>
+            <button className="adm-link" onClick={() => setSelected(new Set())}>Clear selection</button>
+            <button className="adm-btn adm-btn-light" onClick={() => printLabels(chosen)}>
+              🏷️ Print / download {chosen.length} label{chosen.length === 1 ? '' : 's'}
+            </button>
+          </div>
+        ) : (
+          list.length > 0 && <p className="adm-hint adm-import-tip">Tick orders to print or download their shipping labels.</p>
+        )}
+
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead>
               <tr>
+                <th className="adm-col-check">
+                  <input type="checkbox" checked={allVisibleChosen} onChange={toggleAllVisible} disabled={!list.length}
+                    aria-label="Select all orders shown" title="Select all orders shown" />
+                </th>
                 <th>Order</th>
                 <th>Customer</th>
                 <th>Items</th>
@@ -133,7 +180,10 @@ export default function Orders({ setToast, onCountNew }) {
             </thead>
             <tbody>
               {list.map((o) => (
-                <tr key={o.id} className="adm-click" onClick={() => setOpenId(o.id)}>
+                <tr key={o.id} className={'adm-click' + (selected.has(o.id) ? ' adm-row-selected' : '')} onClick={() => setOpenId(o.id)}>
+                  <td className="adm-col-check" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" checked={selected.has(o.id)} onChange={() => toggle(o.id)} aria-label={`Select order ${o.order_number}`} />
+                  </td>
                   <td>
                     <strong>{o.order_number}</strong>
                     <span className="adm-muted adm-block">{fmtDate(o.created_at)}</span>
@@ -160,12 +210,12 @@ export default function Orders({ setToast, onCountNew }) {
         <ReportDialog orders={orders} onClose={() => setShowReport(false)}
           onDone={(name) => { setShowReport(false); setToast(`Report downloaded: ${name}`) }} />
       )}
-      {open && <OrderDetail order={open} onClose={() => setOpenId(null)} onUpdate={update} onDelete={remove} />}
+      {open && <OrderDetail order={open} onClose={() => setOpenId(null)} onUpdate={update} onDelete={remove} onLabel={() => printLabels([open])} />}
     </>
   )
 }
 
-function OrderDetail({ order: o, onClose, onUpdate, onDelete }) {
+function OrderDetail({ order: o, onClose, onUpdate, onDelete, onLabel }) {
   const c = o.customer || {}
   const [note, setNote] = useState(o.admin_note || '')
   const [ship, setShip] = useState({ courier: o.courier || '', tracking_number: o.tracking_number || '', tracking_url: o.tracking_url || '' })
@@ -195,6 +245,8 @@ Track your order any time: ${trackLink}`)
         </div>
 
         <div className="adm-drawer-body">
+          <button type="button" className="adm-btn adm-btn-dark adm-label-btn" onClick={onLabel}>🏷️ Print / download shipping label</button>
+
           <label className="adm-field">
             <span>Order status</span>
             <select value={o.status} onChange={(e) => onUpdate(o, { status: e.target.value }, `Order marked as ${statusLabel(e.target.value)}.`)}>
