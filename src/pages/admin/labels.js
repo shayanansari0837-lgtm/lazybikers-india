@@ -1,6 +1,7 @@
 // Shipping labels: opens a print-ready page with one 4×6 inch label per order.
 // From there the admin prints it, or picks "Save as PDF" in the print dialog.
 import JsBarcode from 'jsbarcode'
+import QRCode from 'qrcode'
 import { BUSINESS } from '../../data/business'
 import { formatPrice } from '../../data/products'
 
@@ -27,6 +28,24 @@ function barcode(text) {
     return '' // never block the label if a barcode cannot be made
   }
 }
+
+// QR code (as SVG markup) of the order's Track Order link, so the customer or
+// the delivery person can scan it and see the order status.
+function qrCode(text) {
+  try {
+    const { modules } = QRCode.create(text, { errorCorrectionLevel: 'M' })
+    const n = modules.size
+    const q = 2 // white border, in modules
+    let d = ''
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (modules.get(y, x)) d += `M${x + q} ${y + q}h1v1h-1z`
+    const s = n + 2 * q
+    return `<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" shape-rendering="crispEdges"><rect width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`
+  } catch {
+    return '' // never block the label if a QR code cannot be made
+  }
+}
+
+const trackUrl = (orderNumber) => `${window.location.origin}/track-order?order=${encodeURIComponent(orderNumber)}`
 
 const date = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -56,7 +75,10 @@ function label(o) {
       </div>
     </header>
 
-    <div class="code">${barcode(o.order_number)}<span>${esc(o.order_number)}</span></div>
+    <div class="code">
+      <div class="bar-code">${barcode(o.order_number)}<span>${esc(o.order_number)}</span></div>
+      <div class="qr-code">${qrCode(trackUrl(o.order_number))}<small>SCAN TO TRACK</small></div>
+    </div>
 
     <div class="to">
       <small>SHIP TO</small>
@@ -100,9 +122,13 @@ const CSS = `
   .brand span { display: block; font-size: 7pt; letter-spacing: 4px; margin-top: 3px; }
   .order { text-align: right; }
   .order strong { display: block; font-size: 11pt; font-weight: 700; margin-top: 2px; white-space: nowrap; }
-  .code { text-align: center; padding-bottom: 0.06in; border-bottom: 2px solid #000; }
-  .code .barcode { display: block; width: 3.2in; height: 0.5in; margin: 0 auto; }
-  .code span { display: block; font-family: 'Courier New', monospace; font-size: 14pt; font-weight: 900; letter-spacing: 1px; margin-top: 3px; }
+  .code { display: flex; align-items: center; gap: 0.12in; padding-bottom: 0.06in; border-bottom: 2px solid #000; }
+  .bar-code { flex: 1; min-width: 0; text-align: center; }
+  .code .barcode { display: block; width: 100%; height: 0.55in; }
+  .bar-code span { display: block; font-family: 'Courier New', monospace; font-size: 12.5pt; font-weight: 900; margin-top: 3px; white-space: nowrap; }
+  .qr-code { width: 0.8in; flex-shrink: 0; text-align: center; }
+  .qr-code .qr { display: block; width: 0.8in; height: 0.8in; }
+  .qr-code small { font-size: 5.5pt; letter-spacing: 0.3px; margin-top: 1px; white-space: nowrap; }
   .to { padding-bottom: 0.08in; border-bottom: 1px dashed #000; }
   .to .name { font-size: 15pt; font-weight: 900; margin: 3px 0 2px; line-height: 1.15; }
   .to .addr, .to .city { font-size: 10.5pt; line-height: 1.3; }
