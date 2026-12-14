@@ -20,7 +20,10 @@ export default function useScrollReveal() {
           }
         })
       },
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+      // threshold 0: reveal as soon as any part is on screen. A percentage
+      // threshold never fires for very tall elements (a 33-product grid is
+      // several screens high), which left the shop grid blank until scrolled.
+      { threshold: 0, rootMargin: '0px 0px -40px 0px' }
     )
 
     const scan = () =>
