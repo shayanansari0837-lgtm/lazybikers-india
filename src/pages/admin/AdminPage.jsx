@@ -256,6 +256,11 @@ function Dashboard({ email, me, onMeChanged }) {
     window.scrollTo(0, 0)
   }
 
+  // Phones: keep the open tab visible in the sideways-scrolling tab bar.
+  useEffect(() => {
+    document.querySelector('.adm-tabs button.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [section])
+
   return (
     <div className="adm">
       <header className="adm-top">
