@@ -19,6 +19,7 @@ const cartPayload = (items) => items.map((i) => ({ id: i.id, qty: i.qty, variant
 export function CartProvider({ children }) {
   const [items, setItems] = useState(loadCart)
   const [open, setOpen] = useState(false)
+  const [added, setAdded] = useState(null) // last product added, for the "Added to cart" message
   const synced = useRef(null) // last cart sent to the database (JSON string)
 
   useEffect(() => {
@@ -59,7 +60,9 @@ export function CartProvider({ children }) {
     await supabase.rpc('save_cart', { p_visitor: id, p_cart: cartPayload(items), p_contact: contact })
   }, [items])
 
-  function addItem(product, variant = null, qty = 1) {
+  // Adds to the cart without opening it. A short "Added to cart" message shows instead,
+  // unless `quiet` (Buy it now goes straight to checkout).
+  function addItem(product, variant = null, qty = 1, { quiet = false } = {}) {
     const key = product.id + '|' + (variant || '')
     setItems((prev) => {
       const existing = prev.find((i) => i.key === key)
@@ -71,7 +74,7 @@ export function CartProvider({ children }) {
         { key, id: product.id, slug: product.slug, name: product.name, price: product.price, image: product.images[0], variant, qty },
       ]
     })
-    setOpen(true)
+    if (!quiet) setAdded({ name: product.name, image: product.images?.[0], at: Date.now() })
     trackAddToCart(product, variant, qty)
   }
 
@@ -87,7 +90,7 @@ export function CartProvider({ children }) {
   const subtotal = items.reduce((n, i) => n + i.qty * i.price, 0)
 
   return (
-    <CartContext.Provider value={{ items, count, subtotal, addItem, updateQty, clearCart, saveContact, open, setOpen }}>
+    <CartContext.Provider value={{ items, count, subtotal, addItem, updateQty, clearCart, saveContact, open, setOpen, added, setAdded }}>
       {children}
     </CartContext.Provider>
   )

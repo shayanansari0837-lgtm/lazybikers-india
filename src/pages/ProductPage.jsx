@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import NotFound from '../components/NotFound'
 import ProductGallery from '../components/ProductGallery'
 import ProductSlider from '../components/ProductSlider'
@@ -40,6 +40,7 @@ export default function ProductPage() {
 
 function ProductView({ product, products }) {
   const { addItem } = useCart()
+  const navigate = useNavigate()
   const [variant, setVariant] = useState(product.variant ? product.variant.options[0] : null)
   const [qty, setQty] = useState(1)
   const [tab, setTab] = useState('description')
@@ -140,7 +141,7 @@ function ProductView({ product, products }) {
             </div>
             <button className="btn-dark grow" onClick={() => addItem(product, variant, qty)}>Add to cart</button>
           </div>
-          <button className="btn-outline full" onClick={() => addItem(product, variant, qty)}>Buy it now</button>
+          <button className="btn-outline full" onClick={() => { addItem(product, variant, qty, { quiet: true }); navigate('/checkout') }}>Buy it now</button>
 
           <ul className="pdp-perks">
             <li><TruckIcon size={18} /> Free doorstep delivery in Mumbai</li>

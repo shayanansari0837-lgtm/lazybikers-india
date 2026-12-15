@@ -82,7 +82,7 @@ function Header() {
         <div className="nav-actions">
           <button className="icon-btn" aria-label="Search" onClick={() => setSearchOpen((v) => !v)}><SearchIcon /></button>
           <button className="icon-btn cart-btn" aria-label="Shopping cart" onClick={() => setOpen(true)}>
-            <BagIcon />{count > 0 && <span className="cart-badge">{count}</span>}
+            <BagIcon />{count > 0 && <span className="cart-badge" key={count}>{count}</span>}
           </button>
         </div>
       </div>
@@ -94,6 +94,24 @@ function Header() {
         </form>
       )}
     </header>
+  )
+}
+
+// "Added to cart" message at the bottom of the screen, instead of opening the cart.
+function AddedToast() {
+  const { added, setAdded, setOpen, open } = useCart()
+  useEffect(() => {
+    if (!added) return
+    const t = setTimeout(() => setAdded(null), 3500)
+    return () => clearTimeout(t)
+  }, [added, setAdded])
+  if (!added || open) return null
+  return (
+    <div className="added-toast" role="status" key={added.at}>
+      {added.image && <img src={added.image} alt="" />}
+      <span><strong>Added to cart</strong><small>{added.name}</small></span>
+      <button type="button" onClick={() => { setAdded(null); setOpen(true) }}>View cart</button>
+    </div>
   )
 }
 
@@ -205,6 +223,7 @@ export default function Layout() {
       </main>
       <Footer />
       <CartDrawer />
+      <AddedToast />
       <WhatsAppButton />
     </div>
   )

@@ -711,6 +711,31 @@ a { color: inherit; }
 }
 
 /* ================= Floating WhatsApp button ================= */
+/* "Added to cart" message (src/components/Layout.jsx) */
+.added-toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 110px);
+  padding: 10px 10px 10px 12px; border-radius: 14px; background: var(--ink); color: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25); animation: added-in 0.25s ease-out;
+}
+.added-toast img { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; background: #fff; flex-shrink: 0; }
+.added-toast span { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+.added-toast small { font-size: 12px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.added-toast button {
+  flex-shrink: 0; border: 0; border-radius: 9px; padding: 9px 14px; font: inherit; font-size: 13px; font-weight: 600;
+  background: #fff; color: var(--ink); cursor: pointer;
+}
+.added-toast button:hover { background: var(--accent-soft); }
+@keyframes added-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.cart-badge { animation: badge-pop 0.35s ease-out; }
+@keyframes badge-pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@media (max-width: 600px) {
+  .added-toast { left: 14px; right: 80px; bottom: 16px; transform: none; width: auto; max-width: none; animation-name: added-in-m; }
+  .added-toast small { max-width: none; }
+}
+@keyframes added-in-m { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .added-toast, .cart-badge { animation: none; } }
+
 .wa-float { position: fixed; right: 22px; bottom: 22px; z-index: 40; display: flex; align-items: center; gap: 10px; }
 .wa-btn {
   width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
