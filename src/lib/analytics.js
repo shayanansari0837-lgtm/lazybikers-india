@@ -5,6 +5,7 @@
 // shop must keep working even if analytics is not set up in Supabase.
 import { supabase } from './supabase'
 import { visitorId } from './visitor'
+import { gaItem, gaPageView, gaSend } from './ga'
 
 const SESSION_KEY = 'lb-session'
 const SESSION_IDLE_MS = 30 * 60 * 1000 // a new visit starts after 30 minutes without activity
@@ -127,6 +128,7 @@ export async function trackPageView(pathname) {
   if (await isAdmin()) return
   const row = base('view', pathname)
   if (row) send({ ...row, ...pageInfo(pathname) })
+  gaPageView()
 }
 
 // Call once when an order is placed, so the admin can see what this visitor viewed before ordering.
@@ -135,4 +137,44 @@ export async function trackOrder(orderNumber) {
   if (await isAdmin()) return
   const row = base('order', '/checkout')
   if (row) send({ ...row, page_type: 'checkout', order_number: String(orderNumber).slice(0, 40) })
+}
+
+// ---- Google Analytics shopping events (same checks as above) ----
+
+// Product and checkout pages call these before the layout sends the page view, so
+// wait one tick: Google then receives the page view first.
+async function gaAllowed() {
+  if (!isTrackable() || (await isAdmin())) return false
+  await new Promise((r) => setTimeout(r, 0))
+  return true
+}
+
+// Product page opened.
+export async function gaViewItem(product, variant = null) {
+  if (!(await gaAllowed())) return
+  gaSend('view_item', { currency: 'INR', value: Number(product.price) || 0, items: [gaItem(product, variant)] })
+}
+
+// Product added to the cart.
+export async function gaAddToCart(product, variant = null, qty = 1) {
+  if (!(await gaAllowed())) return
+  gaSend('add_to_cart', { currency: 'INR', value: (Number(product.price) || 0) * qty, items: [gaItem(product, variant, qty)] })
+}
+
+// Checkout page opened with items in the cart. `items` are cart items.
+export async function gaBeginCheckout(items, value) {
+  if (!items.length || !(await gaAllowed())) return
+  gaSend('begin_checkout', { currency: 'INR', value, items: items.map((i) => gaItem(i, i.variant, i.qty)) })
+}
+
+// Order placed. Only the order number and amounts are sent, never customer details.
+export async function gaPurchase(orderNumber, items, total, shipping) {
+  if (!orderNumber || !(await gaAllowed())) return
+  gaSend('purchase', {
+    transaction_id: String(orderNumber),
+    currency: 'INR',
+    value: Number(total) || 0,
+    shipping: Number(shipping) || 0,
+    items: items.map((i) => gaItem(i, i.variant, i.qty)),
+  })
 }

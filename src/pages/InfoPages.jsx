@@ -264,6 +264,7 @@ function Privacy() {
         <li><strong>When you place an order:</strong> your name, phone number, email (optional), delivery address, and GST details if you add them. We use these to confirm, deliver and support your order.</li>
         <li><strong>Your cart:</strong> the products in your cart are saved with a random visitor ID (not your name), so we can understand which products people are interested in.</li>
         <li><strong>Pages you visit:</strong> we record which pages of this website are opened, the type of device (mobile, tablet or computer), the browser, and the website or app you came from (for example Google or Instagram), using the same random visitor ID. We do not record your IP address or location. If you place an order, it is linked to the pages you viewed before ordering. These records are deleted after 90 days and help us improve the shop.</li>
+        <li><strong>Google Analytics:</strong> we also use Google Analytics to understand how visitors find and use this website (for example pages viewed, products added to cart and completed purchases, with the order number and amount). Google Analytics uses cookies and receives your approximate location from your internet connection. We never send your name, phone number, email or address to Google. You can block it with your browser's privacy settings or Google's opt-out add-on (tools.google.com/dlpage/gaoptout).</li>
         <li><strong>At checkout:</strong> once you type a valid phone number, it is saved with your cart so we can call or WhatsApp you if you need help completing your order.</li>
         <li><strong>On your device:</strong> your browser stores your cart and any reviews you write, so they are still there when you come back.</li>
       </ul>
@@ -276,7 +277,7 @@ function Privacy() {
       <h2>Who we share it with</h2>
       <ul>
         <li><strong>Courier partners</strong>: your name, phone and address, only to deliver your order.</li>
-        <li><strong>Service providers</strong> who run this website for us: Supabase (secure database) and Vercel (website hosting). They store data on our behalf and may not use it for anything else.</li>
+        <li><strong>Service providers</strong> who run this website for us: Supabase (secure database), Vercel (website hosting) and Google Analytics (website statistics). They store data on our behalf and may not use it for anything else.</li>
         <li>When you type a pincode at checkout, it is sent to India Post's public pincode service to fill in your city and state.</li>
         <li>Government authorities, only when required by law.</li>
       </ul>

@@ -7,9 +7,11 @@ import ShareButton from '../components/ShareButton'
 import StarRating from '../components/StarRating'
 import { ArrowIcon, ReturnIcon, ShieldIcon, TruckIcon } from '../components/Icons'
 import { useCart } from '../context/CartContext'
+import { gaViewItem } from '../lib/analytics'
 import { useProducts } from '../context/ProductsContext'
 import { POLICY } from '../data/business'
 import { averageRating, conditionLabel, formatPrice, getCategory, getProduct, isBrandNew, similarProducts } from '../data/products'
+import usePageTitle from '../hooks/usePageTitle'
 import './ProductPage.css'
 
 // Reviews written by visitors are kept in the browser until a backend exists.
@@ -42,6 +44,14 @@ function ProductView({ product, products }) {
   const [qty, setQty] = useState(1)
   const [tab, setTab] = useState('description')
   const [userReviews, setUserReviews] = useState(() => loadUserReviews(product.slug))
+
+  usePageTitle(product.name)
+
+  // Google Analytics: product viewed (once per product; this view is keyed by slug)
+  useEffect(() => {
+    gaViewItem(product)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     try {

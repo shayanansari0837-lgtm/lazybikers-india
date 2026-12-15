@@ -4,6 +4,7 @@ import ProductCard from './components/ProductCard'
 import { SearchIcon } from './components/Icons'
 import { BRANDS, CATEGORIES, SPORTS_BANNER, averageRating, getCategory, isBrandNew } from './data/products'
 import { useProducts } from './context/ProductsContext'
+import usePageTitle from './hooks/usePageTitle'
 import './Products.css'
 
 // Special collections that aren't a category.
@@ -52,6 +53,7 @@ function Products() {
   const category = slug ? getCategory(slug) : null
   const special = slug ? SPECIAL[slug] : null
   const title = category?.name || special?.name || 'Shop All'
+  usePageTitle(title)
   const banner = BANNERS[slug] || BANNERS.all
   const total = products.filter((p) => (category ? p.category === category.slug : special ? special.filter(p) : true)).length
 

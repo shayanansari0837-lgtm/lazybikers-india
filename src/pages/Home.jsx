@@ -5,6 +5,7 @@ import { ArrowIcon, ReturnIcon, ShieldIcon, ToolIcon, TruckIcon } from '../compo
 import { POLICY } from '../data/business'
 import { BRANDS, CATEGORIES, CONDITION_IMAGES, brandNew, byCategory, byTag, cutoutForImage, preOwned } from '../data/products'
 import { useProducts } from '../context/ProductsContext'
+import usePageTitle from '../hooks/usePageTitle'
 
 // Photo + (optional) background-removed cutout. The cutout shows by default,
 // the photo fades in on hover (styles: .has-cutout in App.css).
@@ -25,6 +26,7 @@ const TESTIMONIALS = [
 ]
 
 export default function Home() {
+  usePageTitle(null)
   const { products } = useProducts()
   const sale = [...products].sort((a, b) => b.mrp - b.price - (a.mrp - a.price)).slice(0, 4)
   const newItems = brandNew(products)

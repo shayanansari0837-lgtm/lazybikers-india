@@ -15,7 +15,7 @@ export const BUSINESS = {
 }
 
 export const POLICY = {
-  updated: '14 December 2026',
+  updated: '15 December 2026',
   exchangeDays: 7, // bikes: exchange only
   returnDays: 7, // parts & accessories: return + refund
   refundDays: '5–7 business days',

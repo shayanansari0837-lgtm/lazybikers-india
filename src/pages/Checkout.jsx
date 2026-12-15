@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { supabase } from '../lib/supabase'
-import { trackOrder } from '../lib/analytics'
+import { gaBeginCheckout, gaPurchase, trackOrder } from '../lib/analytics'
 import { formatPrice } from '../data/products'
 import { DELIVERY_NOTE, STATES, shippingFor } from '../data/shop'
 import { CheckIcon, ShieldIcon, TruckIcon } from '../components/Icons'
@@ -56,6 +56,14 @@ export default function Checkout() {
     document.title = 'Checkout | Lazy Bikers India'
     setOpen(false)
   }, [setOpen])
+
+  // Google Analytics: checkout opened (once, with the cart as it was on arrival)
+  const checkoutSent = useRef(false)
+  useEffect(() => {
+    if (checkoutSent.current || !items.length) return
+    checkoutSent.current = true
+    gaBeginCheckout(items, total)
+  }, [items, total])
 
   // Once a valid phone number is typed, save it with the cart so the shop can
   // help if the customer doesn't finish (the form tells them we may contact them).
@@ -135,6 +143,7 @@ export default function Checkout() {
     }
     setPlaced({ number: data.order_number, total: Number(data.total), phone: f.phone })
     trackOrder(data.order_number)
+    gaPurchase(data.order_number, items, data.total, shipping)
     setF((prev) => ({ ...prev, note: '' }))
     clearCart()
     window.scrollTo(0, 0)
