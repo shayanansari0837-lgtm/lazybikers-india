@@ -4,15 +4,18 @@ import { formatPrice } from '../../data/products'
 import { ChatIcon, CloseIcon, SearchIcon, TrashIcon } from '../../components/Icons'
 import { downloadOrdersReport, filterOrders, rangeFor, ymd } from './report'
 import { openLabels } from './labels'
+import { CANCELLED, ORDER_STATUSES, nextStep, statusInfo, statusLabel } from '../../data/orderStatus'
 
-const STATUSES = [
-  { value: 'new', label: 'New' },
-  { value: 'confirmed', label: 'Confirmed' },
-  { value: 'shipped', label: 'Shipped' },
-  { value: 'delivered', label: 'Delivered' },
-  { value: 'cancelled', label: 'Cancelled' },
-]
-const statusLabel = (s) => STATUSES.find((x) => x.value === s)?.label || s
+const ON_THE_WAY = ['shipped', 'in_transit', 'out_for_delivery']
+
+// Errors when supabase/order-status.sql has not been run yet get a clear hint.
+function updateError(error) {
+  const m = error?.message || 'no permission'
+  if (/orders_status_check|check constraint/i.test(m) || /status_notes/i.test(m)) {
+    return 'Could not update order: the new delivery steps are not switched on yet. Run supabase/order-status.sql in Supabase → SQL Editor.'
+  }
+  return 'Could not update order: ' + m
+}
 
 const fmtDate = (iso) =>
   new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -58,7 +61,9 @@ export default function Orders({ setToast, onCountNew }) {
     return {
       newCount: list.filter((o) => o.status === 'new').length,
       today: list.filter((o) => new Date(o.created_at).toDateString() === today).length,
-      toShip: list.filter((o) => o.status === 'confirmed').length,
+      toPack: list.filter((o) => o.status === 'confirmed').length,
+      toDispatch: list.filter((o) => o.status === 'packed').length,
+      onTheWay: list.filter((o) => ON_THE_WAY.includes(o.status)).length,
       value: active.reduce((n, o) => n + Number(o.total), 0),
     }
   }, [orders])
@@ -72,7 +77,7 @@ export default function Orders({ setToast, onCountNew }) {
 
   async function update(order, changes, message) {
     const { data, error } = await supabase.from('orders').update(changes).eq('id', order.id).select('*')
-    if (error || !data?.length) return setToast('Could not update order: ' + (error?.message || 'no permission'))
+    if (error || !data?.length) return setToast(updateError(error))
     setOrders((prev) => prev.map((o) => (o.id === order.id ? data[0] : o)))
     if (message) setToast(message)
   }
@@ -132,10 +137,12 @@ export default function Orders({ setToast, onCountNew }) {
 
       {loadError && <p className="adm-error">{loadError}</p>}
 
-      <div className="adm-stats">
+      <div className="adm-stats adm-stats-orders">
         <div className="adm-card adm-stat"><span>New orders</span><strong>{stats.newCount}</strong></div>
         <div className="adm-card adm-stat"><span>Orders today</span><strong>{stats.today}</strong></div>
-        <div className="adm-card adm-stat"><span>Ready to ship</span><strong>{stats.toShip}</strong></div>
+        <div className="adm-card adm-stat"><span>To pack</span><strong>{stats.toPack}</strong><small className="adm-muted">confirmed</small></div>
+        <div className="adm-card adm-stat"><span>To dispatch</span><strong>{stats.toDispatch}</strong><small className="adm-muted">packed</small></div>
+        <div className="adm-card adm-stat"><span>On the way</span><strong>{stats.onTheWay}</strong><small className="adm-muted">with the courier</small></div>
         <div className="adm-card adm-stat"><span>Total value</span><strong>{formatPrice(stats.value)}</strong></div>
       </div>
 
@@ -147,7 +154,7 @@ export default function Orders({ setToast, onCountNew }) {
           </div>
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All statuses</option>
-            {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            {ORDER_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.admin}</option>)}
           </select>
         </div>
 
@@ -247,12 +254,7 @@ Track your order any time: ${trackLink}`)
         <div className="adm-drawer-body">
           <button type="button" className="adm-btn adm-btn-dark adm-label-btn" onClick={onLabel}>🏷️ Print / download shipping label</button>
 
-          <label className="adm-field">
-            <span>Order status</span>
-            <select value={o.status} onChange={(e) => onUpdate(o, { status: e.target.value }, `Order marked as ${statusLabel(e.target.value)}.`)}>
-              {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-          </label>
+          <StatusBox key={o.status} order={o} onUpdate={onUpdate} trackLink={trackLink} />
           <label className="adm-field">
             <span>Payment</span>
             <select value={o.payment_status} onChange={(e) => onUpdate(o, { payment_status: e.target.value }, 'Payment status updated.')}>
@@ -344,6 +346,65 @@ Track your order any time: ${trackLink}`)
   )
 }
 
+// Status, "next step" button, a short update for the customer, and a ready-made WhatsApp message.
+// Keyed by status in the parent, so the note box resets when the status changes.
+function StatusBox({ order: o, onUpdate, trackLink }) {
+  const saved = o.status_notes?.[o.status] || ''
+  const [stepNote, setStepNote] = useState(saved)
+  const next = nextStep(o.status)
+  const info = statusInfo(o.status) || CANCELLED
+  const c = o.customer || {}
+
+  const move = (value) => onUpdate(o, { status: value }, `Order marked as ${statusLabel(value)}. Send the customer an update on WhatsApp if you like.`)
+
+  function saveNote() {
+    const notes = { ...(o.status_notes || {}) }
+    const text = stepNote.trim()
+    if (text) notes[o.status] = text
+    else delete notes[o.status]
+    onUpdate(o, { status_notes: notes }, text ? 'Update saved. The customer sees it on the Track Order page.' : 'Update removed.')
+  }
+
+  // Uses the text in the box, so a typed update can be sent straight away.
+  const lines = [
+    `Hi ${(c.name || '').split(' ')[0] || 'there'}, an update on your Lazy Bikers India order ${o.order_number}:`,
+    '',
+    `*${info.label}*: ${info.message}`,
+    stepNote.trim() ? `Update: ${stepNote.trim()}` : null,
+    ON_THE_WAY.includes(o.status) && (o.courier || o.tracking_number)
+      ? [o.courier && `Courier: ${o.courier}`, o.tracking_number && `Tracking no.: ${o.tracking_number}`].filter(Boolean).join(' · ')
+      : null,
+    '',
+    `Track your order: ${trackLink}`,
+  ].filter((l) => l !== null) // '' entries are intended blank lines
+  const waHref = `https://wa.me/91${c.phone}?text=${encodeURIComponent(lines.join('\n'))}`
+
+  return (
+    <div className="adm-status-box">
+      <div className="adm-status-row">
+        <label className="adm-field">
+          <span>Order status</span>
+          <select value={o.status} onChange={(e) => move(e.target.value)}>
+            {ORDER_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.admin}</option>)}
+          </select>
+        </label>
+        {next && <button type="button" className="adm-btn adm-btn-dark" onClick={() => move(next.value)}>Mark as {next.admin} →</button>}
+      </div>
+      <label className="adm-field">
+        <span>Update for the customer <small>optional · shown on the Track Order page under “{info.label}”</small></span>
+        <input value={stepNote} maxLength={160} onChange={(e) => setStepNote(e.target.value)}
+          placeholder={o.status === 'out_for_delivery' ? 'e.g. Delivery between 4 and 7 pm' : 'e.g. Reached the Pune hub'} />
+      </label>
+      <div className="adm-status-actions">
+        <button type="button" className="adm-btn adm-btn-ghost" disabled={stepNote.trim() === saved} onClick={saveNote}>Save update</button>
+        {c.phone && (
+          <a className="adm-btn adm-btn-ghost" href={waHref} target="_blank" rel="noreferrer"><ChatIcon size={16} /> Send update on WhatsApp</a>
+        )}
+      </div>
+    </div>
+  )
+}
+
 const RANGES = [
   ['today', 'Today'],
   ['week', 'This week'],
@@ -405,7 +466,7 @@ function ReportDialog({ orders, onClose, onDone }) {
           <span>Status</span>
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All statuses</option>
-            {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            {ORDER_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.admin}</option>)}
           </select>
         </label>
 

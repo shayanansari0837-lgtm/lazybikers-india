@@ -1,7 +1,9 @@
 // Orders report: builds an Excel file (Summary, Orders, Items sheets) in the browser.
 import writeXlsxFile from 'write-excel-file/browser'
 
-const STATUS_LABEL = { new: 'New', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' }
+import { ORDER_STATUSES } from '../../data/orderStatus'
+
+const STATUS_LABEL = Object.fromEntries(ORDER_STATUSES.map((s) => [s.value, s.admin]))
 const PAYMENT_LABEL = { pending: 'Pending', paid: 'Paid', refunded: 'Refunded' }
 
 const pad = (n) => String(n).padStart(2, '0')

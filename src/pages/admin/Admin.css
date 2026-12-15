@@ -421,7 +421,18 @@
 .adm-status-pill.is-new { background: var(--accent-soft); color: var(--accent); }
 .adm-status-pill.is-confirmed { background: #e8eefc; color: #1d4ed8; }
 .adm-status-pill.is-shipped { background: #f1e9fb; color: #7e22ce; }
+.adm-status-pill.is-packed { background: #fdf0dc; color: #8a5a00; }
+.adm-status-pill.is-in_transit { background: #f1e9fb; color: #7e22ce; }
+.adm-status-pill.is-out_for_delivery { background: #e0f2f1; color: #0f766e; }
 .adm-status-pill.is-delivered { background: #e7f4ec; color: var(--success); }
+.adm-stats-orders { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.adm-stats-orders .adm-stat small { display: block; font-size: 12px; margin-top: 2px; }
+.adm-status-box { display: flex; flex-direction: column; gap: 12px; padding: 14px; margin-bottom: 14px; border-radius: var(--radius); background: var(--surface); }
+.adm-status-box .adm-field { margin: 0; }
+.adm-status-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.adm-status-row .adm-field { flex: 1; min-width: 160px; }
+.adm-status-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-status-actions .adm-btn { display: inline-flex; align-items: center; gap: 6px; }
 .adm-status-pill.is-cancelled { background: #f3f3f3; color: var(--muted); text-decoration: line-through; }
 
 .adm-drawer-bg { position: fixed; inset: 0; z-index: 40; background: rgba(20, 23, 28, 0.45); display: flex; justify-content: flex-end; }

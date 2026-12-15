@@ -3,25 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatPrice } from '../data/products'
 import { CheckIcon, TruckIcon } from '../components/Icons'
+import { CANCELLED, ORDER_STEPS, stepIndex } from '../data/orderStatus'
 import './TrackOrder.css'
-
-const STEPS = [
-  ['new', 'Order placed'],
-  ['confirmed', 'Confirmed'],
-  ['shipped', 'Shipped'],
-  ['delivered', 'Delivered'],
-]
 
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 const fmtWhen = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
-
-const MESSAGE = {
-  new: 'We have received your order. Our team will call you shortly to confirm it.',
-  confirmed: 'Your order is confirmed and is being packed.',
-  shipped: 'Your order is on its way.',
-  delivered: 'Your order has been delivered. Enjoy the ride!',
-  cancelled: 'This order was cancelled. If you have a question about it, please contact us.',
-}
 
 export default function TrackOrder() {
   const [params] = useSearchParams()
@@ -86,34 +72,44 @@ export default function TrackOrder() {
 
 function OrderStatus({ order: o, onBack }) {
   const cancelled = o.status === 'cancelled'
-  const reached = STEPS.findIndex(([s]) => s === o.status)
+  const reached = Math.max(0, stepIndex(o.status))
+  const current = ORDER_STEPS[reached]
+  // A step reached again later (e.g. after a correction) shows its latest time.
   const when = (s) => (s === 'new' ? o.created_at : o.status_at?.[s])
+  const note = (s) => o.status_notes?.[s]
 
   return (
     <section className="track-result">
       <div className="track-head">
         <div>
           <p className="eyebrow-dark">Order {o.order_number}</p>
-          <h1>{cancelled ? 'Order cancelled' : STEPS[reached]?.[1] || 'Order placed'}</h1>
+          <h1>{cancelled ? CANCELLED.label : current.label}</h1>
           <p className="muted">Placed on {fmtDay(o.created_at)}{o.name ? ` by ${o.name}` : ''}</p>
         </div>
         <button className="btn-outline" onClick={onBack}>Track another order</button>
       </div>
 
       {cancelled ? (
-        <div className="track-cancelled">{MESSAGE.cancelled} <Link to="/contact">Contact us</Link></div>
+        <div className="track-cancelled">{CANCELLED.message} <Link to="/contact">Contact us</Link>{note('cancelled') && <p className="track-cancel-note">{note('cancelled')}</p>}</div>
       ) : (
         <>
-          <ol className="track-steps">
-            {STEPS.map(([s, label], i) => (
-              <li key={s} className={(i <= reached ? 'done' : '') + (i === reached ? ' current' : '')}>
+          <div className="track-now">
+            <p className="track-message">{current.message}</p>
+            {note(current.value) && <p className="track-note"><strong>Update:</strong> {note(current.value)}</p>}
+          </div>
+          <ol className="track-steps" aria-label="Delivery progress">
+            {ORDER_STEPS.map((st, i) => (
+              <li key={st.value} className={(i <= reached ? 'done' : '') + (i === reached ? ' current' : '')}
+                aria-current={i === reached ? 'step' : undefined}>
                 <span className="track-dot">{i <= reached && <CheckIcon size={14} />}</span>
-                <strong>{label}</strong>
-                {i <= reached && when(s) && <small>{fmtWhen(when(s))}</small>}
+                <div className="track-step-text">
+                  <strong>{st.label}</strong>
+                  {i <= reached && when(st.value) && <small>{fmtWhen(when(st.value))}</small>}
+                  {i <= reached && i !== reached && note(st.value) && <small className="track-step-note">{note(st.value)}</small>}
+                </div>
               </li>
             ))}
           </ol>
-          <p className="track-message">{MESSAGE[o.status]}</p>
         </>
       )}
 
