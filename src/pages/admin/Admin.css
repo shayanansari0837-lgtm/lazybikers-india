@@ -720,5 +720,28 @@
 .an-timeline li.is-order::before { background: var(--success); }
 .an-timeline time { flex-shrink: 0; width: 64px; color: var(--muted); font-size: 13px; }
 .an-timeline small { font-size: 12px; }
+/* Analytics part 2 */
+.an-setup { font-size: 14px; color: var(--text); background: var(--accent-soft); border-color: transparent; }
+.an-funnel { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.an-funnel li { display: grid; grid-template-columns: minmax(170px, 240px) 1fr 130px; align-items: center; gap: 14px; font-size: 14px; }
+.an-f-label { color: var(--ink); }
+.an-f-bar { height: 22px; background: var(--surface); border-radius: 4px; overflow: hidden; }
+.an-f-bar span { display: block; height: 100%; background: #a0721c; border-radius: 0 4px 4px 0; }
+.an-f-val { font-size: 13px; color: var(--text); }
+.an-f-val small { font-size: 12px; margin-top: 1px; }
+.an-since { margin: 14px 0 0; font-size: 13px; }
+.an-products { margin-bottom: 16px; }
+.an-products .an-chip { margin-left: 8px; }
+.an-note-flag { font-size: 13px; color: var(--ink); }
+.an-note-good { font-size: 13px; color: var(--success); font-weight: 600; }
+.an-grid-p2 { margin-bottom: 16px; }
+.an-note-tight { margin-top: -6px; }
+.an-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.an-mini div { background: var(--surface); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.an-mini strong { font-size: 22px; color: var(--ink); }
+.an-mini span { font-size: 13px; color: var(--muted); }
+.an-timeline li.is-add_to_cart::before { background: #a0721c; }
+.an-timeline li.is-search::before, .an-timeline li.is-contact::before, .an-timeline li.is-checkout_details::before { background: var(--ink); }
+@media (max-width: 700px) { .an-funnel li { grid-template-columns: 1fr 110px; } .an-f-bar { grid-column: 1 / -1; grid-row: 2; height: 14px; } }
 @media (max-width: 1100px) { .an-stats { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 800px) { .an-grid { grid-template-columns: 1fr; } .an-stats { grid-template-columns: 1fr 1fr; } }

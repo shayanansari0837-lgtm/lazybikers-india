@@ -131,6 +131,49 @@ export async function trackPageView(pathname) {
   gaPageView()
 }
 
+// Part 2: shop actions (see supabase/analytics-2.sql). Recorded on the current page.
+async function trackEvent(kind, extra = {}) {
+  if (!isTrackable()) return
+  const path = location.pathname // the page it happened on, before any navigation that follows
+  if (await isAdmin()) return
+  const row = base(kind, path)
+  if (row) send({ ...row, ...pageInfo(path), ...extra })
+}
+
+// A product was added to the cart (from any page). Also tells Google Analytics.
+export function trackAddToCart(product, variant = null, qty = 1) {
+  trackEvent('add_to_cart', { product_slug: product.slug, qty, variant: variant || null })
+  gaAddToCart(product, variant, qty)
+}
+
+// A valid phone number was typed at checkout. Only the fact is recorded, not the details.
+export function trackCheckoutDetails() {
+  trackEvent('checkout_details')
+}
+
+// A shop search: the words typed and how many products matched. Each search once per page.
+let lastSearch = ''
+export function trackSearch(term, results) {
+  const t = String(term || '').trim().toLowerCase().replace(/\d{4,}/g, '#').slice(0, 80) // hide phone-like numbers
+  const key = location.pathname + '|' + t
+  if (t.length < 2 || key === lastSearch) return
+  lastSearch = key
+  trackEvent('search', { search_term: t, results })
+}
+
+// Taps on the shop's WhatsApp chat links (wa.me/<number>) and phone links (tel:), anywhere on the site.
+// Share-to-WhatsApp links (wa.me/?text=…) have no number and are not counted.
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const a = e.target instanceof Element && e.target.closest('a[href]')
+    if (!a) return
+    const href = a.getAttribute('href') || ''
+    const contact = /^tel:/i.test(href) ? 'call'
+      : /^https?:\/\/(wa\.me\/\d|api\.whatsapp\.com\/send\?phone=\d)/i.test(href) ? 'whatsapp' : null
+    if (contact) trackEvent('contact', { contact })
+  }, true)
+}
+
 // Call once when an order is placed, so the admin can see what this visitor viewed before ordering.
 export async function trackOrder(orderNumber) {
   if (!isTrackable() || !orderNumber) return
@@ -155,8 +198,8 @@ export async function gaViewItem(product, variant = null) {
   gaSend('view_item', { currency: 'INR', value: Number(product.price) || 0, items: [gaItem(product, variant)] })
 }
 
-// Product added to the cart.
-export async function gaAddToCart(product, variant = null, qty = 1) {
+// Product added to the cart (called by trackAddToCart).
+async function gaAddToCart(product, variant = null, qty = 1) {
   if (!(await gaAllowed())) return
   gaSend('add_to_cart', { currency: 'INR', value: (Number(product.price) || 0) * qty, items: [gaItem(product, variant, qty)] })
 }

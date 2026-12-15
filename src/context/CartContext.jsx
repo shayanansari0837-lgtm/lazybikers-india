@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { visitorId } from '../lib/visitor'
-import { gaAddToCart } from '../lib/analytics'
+import { trackAddToCart } from '../lib/analytics'
 
 const CartContext = createContext(null)
 
@@ -72,7 +72,7 @@ export function CartProvider({ children }) {
       ]
     })
     setOpen(true)
-    gaAddToCart(product, variant, qty)
+    trackAddToCart(product, variant, qty)
   }
 
   function updateQty(key, qty) {

@@ -56,11 +56,25 @@ function friendlyError(error) {
   return 'Could not load analytics: ' + m
 }
 
+const isMissing = (e) => e?.code === 'PGRST202' || /could not find the function|does not exist|schema cache/i.test(e?.message || '')
+const fullDate = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+
+const FUNNEL_STEPS = [
+  { key: 'visitors', label: 'Visited the website' },
+  { key: 'viewed_product', label: 'Opened a product' },
+  { key: 'added_to_cart', label: 'Added to cart', p2: true },
+  { key: 'opened_checkout', label: 'Opened checkout' },
+  { key: 'filled_details', label: 'Typed phone number at checkout', p2: true },
+  { key: 'ordered', label: 'Placed an order' },
+]
+
 export default function Analytics() {
   const { products } = useProducts()
   const [rangeKey, setRangeKey] = useState('7')
   const [summary, setSummary] = useState(null)
   const [visitors, setVisitors] = useState(null) // { total, rows }
+  const [insights, setInsights] = useState(null) // part 2: funnel, products, searches, contact
+  const [insightsError, setInsightsError] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -88,11 +102,17 @@ export default function Analytics() {
     setLoading(true)
     setError('')
     const { from, to } = rangeDates(range.days)
-    const [s, v] = await Promise.all([
+    const [s, v, ins] = await Promise.all([
       supabase.rpc('analytics_summary', { p_from: from, p_to: to }),
       supabase.rpc('analytics_visitors', { p_from: from, p_to: to, p_limit: PAGE_SIZE, p_offset: 0 }),
+      supabase.rpc('analytics_insights', { p_from: from, p_to: to }),
     ])
     setLoading(false)
+    // Part 2 is optional: without supabase/analytics-2.sql the rest of the page still works.
+    setInsights(ins.error ? null : ins.data)
+    setInsightsError(!ins.error ? '' : isMissing(ins.error)
+      ? 'To see the sales funnel, products, searches and WhatsApp/Call taps, run supabase/analytics-2.sql in Supabase → SQL Editor.'
+      : friendlyError(ins.error))
     if (s.error || v.error) {
       setError(friendlyError(s.error || v.error))
       setSummary(null)
@@ -159,6 +179,9 @@ export default function Analytics() {
               <DailyChart days={s.daily} />
             </section>
           )}
+
+          {insightsError && <p className="adm-card an-card an-setup">{insightsError}</p>}
+          {insights && <Insights data={insights} from={rangeDates(range.days).from} pageLabel={pageLabel} />}
 
           <div className="an-grid">
             <section className="adm-card an-card">
@@ -406,11 +429,9 @@ function Journey({ visitor, pageLabel, onClose }) {
               </h3>
               <ol className="an-timeline">
                 {s.items.map((e, i) => (
-                  <li key={i} className={e.kind === 'order' ? 'is-order' : ''}>
+                  <li key={i} className={e.kind === 'view' ? '' : 'is-' + e.kind}>
                     <time>{time(e.at)}</time>
-                    {e.kind === 'order'
-                      ? <span>✅ Placed order <strong>{e.order_number}</strong></span>
-                      : <span>{e.page_type === 'product' ? (e.product || pageLabel(e.path, e.page_type)) : pageLabel(e.path, e.page_type)}<small className="adm-muted"> {e.path}</small></span>}
+                    <JourneyItem e={e} pageLabel={pageLabel} />
                   </li>
                 ))}
               </ol>
@@ -421,4 +442,134 @@ function Journey({ visitor, pageLabel, onClose }) {
       </aside>
     </div>
   )
+}
+
+function JourneyItem({ e, pageLabel }) {
+  const page = e.page_type === 'product' ? (e.product || pageLabel(e.path, e.page_type)) : pageLabel(e.path, e.page_type)
+  switch (e.kind) {
+    case 'order':
+      return <span>✅ Placed order <strong>{e.order_number}</strong></span>
+    case 'add_to_cart':
+      return <span>🛒 Added to cart: <strong>{e.product}</strong>{e.qty > 1 && <> × {e.qty}</>}{e.variant && <small className="adm-muted"> · {e.variant}</small>}</span>
+    case 'checkout_details':
+      return <span>📝 Typed phone number at checkout</span>
+    case 'search':
+      return <span>🔍 Searched <strong>“{e.search_term}”</strong><small className="adm-muted"> · {e.results == null ? '' : e.results === 0 ? 'nothing found' : `${num(e.results)} found`}</small></span>
+    case 'contact':
+      return <span>{e.contact === 'call' ? '📞 Tapped Call' : '💬 Tapped WhatsApp'}<small className="adm-muted"> on {page}</small></span>
+    default:
+      return <span>{page}<small className="adm-muted"> {e.path}</small></span>
+  }
+}
+
+// Part 2: funnel, products, searches and WhatsApp/Call (supabase/analytics-2.sql).
+function Insights({ data, from, pageLabel }) {
+  const f = data.funnel
+  const top = f.visitors || 0
+  // Tracking of the new steps began later than part 1: say so when the chosen range starts earlier.
+  const partial = !data.since || new Date(data.since) > new Date(from)
+  const c = data.contact
+
+  return (
+    <>
+      <section className="adm-card an-card">
+        <h2>Sales funnel</h2>
+        <p className="adm-muted an-note">How many visitors reached each step. The drop between two steps shows where people leave.</p>
+        <ol className="an-funnel">
+          {FUNNEL_STEPS.map((st, i) => {
+            const n = f[st.key] || 0
+            const prev = i ? f[FUNNEL_STEPS[i - 1].key] || 0 : 0
+            return (
+              <li key={st.key}>
+                <span className="an-f-label">{i + 1}. {st.label}</span>
+                <div className="an-f-bar" aria-hidden="true"><span style={{ width: `${top ? Math.max(n ? 1.5 : 0, (n / top) * 100) : 0}%` }} /></div>
+                <span className="an-f-val">
+                  <strong>{num(n)}</strong> <span className="adm-muted">· {pct(n, top)}%</span>
+                  {i > 0 && prev > 0 && <small className="adm-muted adm-block">{pct(n, prev)}% of step {i}</small>}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+        {partial && (
+          <p className="adm-muted an-since">
+            ⓘ Steps 3 and 5, searches and WhatsApp/Call taps are recorded {data.since ? <>since {fullDate(data.since)}</> : 'from now on'}. Earlier visits don't have them, so those numbers may look low for this range.
+          </p>
+        )}
+      </section>
+
+      <section className="adm-card adm-table-card an-products">
+        <div className="an-visitors-head">
+          <h2>Products: viewed, added to cart, sold</h2>
+          <p className="adm-muted">“Sold” counts every order in this period (cancelled orders left out). Views and cart count people.</p>
+        </div>
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Page views</th>
+                <th>People viewed</th>
+                <th>Added to cart</th>
+                <th>Sold</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.products.map((p) => (
+                <tr key={p.slug}>
+                  <td><strong>{p.name}</strong><em className={'an-chip' + (p.brand_new ? ' is-new' : '')}>{p.brand_new ? 'Brand New' : 'Pre-Owned'}</em></td>
+                  <td>{num(p.views)}</td>
+                  <td>{num(p.viewers)}</td>
+                  <td>{num(p.carted)}{p.viewers > 0 && <span className="adm-muted"> · {pct(p.carted, p.viewers)}%</span>}</td>
+                  <td>{num(p.sold)}{p.sold_orders > 0 && <span className="adm-muted adm-block">{num(p.sold_orders)} order{p.sold_orders === 1 ? '' : 's'}</span>}</td>
+                  <td><ProductNote p={p} partial={partial} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {data.products.length === 0 && <p className="adm-empty">No product views or sales in this period yet.</p>}
+        </div>
+      </section>
+
+      <div className="an-grid an-grid-p2">
+        <section className="adm-card an-card">
+          <h2>What people search for</h2>
+          <ShareList
+            rows={data.searches.map((r) => ({ key: r.term, label: `“${r.term}”`, value: r.searches, extra: r.results === 0 ? 'nothing found' : r.results == null ? '' : `${num(r.results)} found` }))}
+            unit="searches" empty="No searches yet." />
+          <h3 className="an-sub">Searches that found nothing</h3>
+          <p className="adm-muted an-note an-note-tight">Ideas for stock to add, or words to add to product names.</p>
+          <ShareList
+            rows={data.no_results.map((r) => ({ key: r.term, label: `“${r.term}”`, value: r.searches, extra: `${num(r.visitors)} people` }))}
+            unit="searches" empty="None. Every search found something." />
+        </section>
+
+        <section className="adm-card an-card">
+          <h2>WhatsApp and Call taps</h2>
+          <div className="an-mini">
+            <div><strong>{num(c.whatsapp)}</strong><span>💬 WhatsApp</span></div>
+            <div><strong>{num(c.call)}</strong><span>📞 Call</span></div>
+            <div><strong>{num(c.people)}</strong><span>people</span></div>
+          </div>
+          <h3 className="an-sub">Tapped on which page</h3>
+          <ShareList
+            rows={c.pages.map((r) => ({
+              key: r.path, label: r.product || pageLabel(r.path, r.page_type), sub: r.path, value: r.taps,
+              extra: [r.whatsapp && `${num(r.whatsapp)} WhatsApp`, r.call && `${num(r.call)} Call`].filter(Boolean).join(', '),
+            }))}
+            unit="taps" empty="No taps yet." />
+        </section>
+      </div>
+    </>
+  )
+}
+
+// A short hint per product. Icon + words, never colour alone.
+function ProductNote({ p, partial }) {
+  if (p.viewers >= 10 && p.carted === 0 && !partial) return <span className="an-note-flag">⚠ Many views, nobody added it. Check price or photos</span>
+  if (p.carted > 0 && p.sold === 0) return <span className="an-note-flag">🛒 In carts, not bought yet</span>
+  if (p.sold > 0 && p.views === 0) return <span className="adm-muted">Sold without a tracked view</span>
+  if (p.sold > 0) return <span className="an-note-good">✓ Selling</span>
+  return <span className="adm-muted">–</span>
 }

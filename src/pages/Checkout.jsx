@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { supabase } from '../lib/supabase'
-import { gaBeginCheckout, gaPurchase, trackOrder } from '../lib/analytics'
+import { gaBeginCheckout, gaPurchase, trackCheckoutDetails, trackOrder } from '../lib/analytics'
 import { formatPrice } from '../data/products'
 import { DELIVERY_NOTE, STATES, shippingFor } from '../data/shop'
 import { CheckIcon, ShieldIcon, TruckIcon } from '../components/Icons'
@@ -67,11 +67,15 @@ export default function Checkout() {
 
   // Once a valid phone number is typed, save it with the cart so the shop can
   // help if the customer doesn't finish (the form tells them we may contact them).
+  const detailsSent = useRef(false)
   const contactKey = /^[6-9]\d{9}$/.test(f.phone) ? [f.name.trim(), f.phone, f.email.trim(), f.city.trim()].join('|') : ''
   useEffect(() => {
     if (!contactKey || placed) return
     const [name, phone, email, city] = contactKey.split('|')
-    const t = setTimeout(() => saveContact({ name, phone, email, city }), 1200)
+    const t = setTimeout(() => {
+      saveContact({ name, phone, email, city })
+      if (!detailsSent.current) { detailsSent.current = true; trackCheckoutDetails() } // analytics: once per checkout
+    }, 1200)
     return () => clearTimeout(t)
   }, [contactKey, placed, saveContact])
 

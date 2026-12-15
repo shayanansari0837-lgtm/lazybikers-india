@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import ProductCard from './components/ProductCard'
 import { SearchIcon } from './components/Icons'
 import { BRANDS, CATEGORIES, SPORTS_BANNER, averageRating, getCategory, isBrandNew } from './data/products'
 import { useProducts } from './context/ProductsContext'
 import usePageTitle from './hooks/usePageTitle'
+import { trackSearch } from './lib/analytics'
 import './Products.css'
 
 // Special collections that aren't a category.
@@ -73,6 +74,14 @@ function Products() {
       return !q || p.name.toLowerCase().includes(q) || p.type.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)
     })
     .sort(SORTS[sort].fn)
+
+  // Analytics: record a search once the customer stops typing for 1.5 seconds.
+  const found = filtered.length
+  useEffect(() => {
+    if (search.trim().length < 2) return
+    const t = setTimeout(() => trackSearch(search, found), 1500)
+    return () => clearTimeout(t)
+  }, [search, found])
 
   return (
     <>
