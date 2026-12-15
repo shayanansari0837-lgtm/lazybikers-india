@@ -6,6 +6,8 @@ import { gaBeginCheckout, gaPurchase, trackCheckoutDetails, trackOrder } from '.
 import { formatPrice } from '../data/products'
 import { DELIVERY_NOTE, STATES, shippingFor } from '../data/shop'
 import { CheckIcon, ShieldIcon, TruckIcon } from '../components/Icons'
+import OrderSteps from '../components/OrderSteps'
+import { rememberOrder } from '../lib/myOrders'
 import './Checkout.css'
 
 const SAVED_KEY = 'lb-checkout-details'
@@ -45,7 +47,7 @@ export default function Checkout() {
   const [pinState, setPinState] = useState('') // '', 'loading', 'found', 'notfound'
   const [placing, setPlacing] = useState(false)
   const [orderError, setOrderError] = useState('')
-  const [placed, setPlaced] = useState(null) // { number, total, phone }
+  const [placed, setPlaced] = useState(null) // { number, total, phone, at }
   const formRef = useRef(null)
 
   const shipping = shippingFor()
@@ -145,7 +147,8 @@ export default function Checkout() {
       setOrderError(error.message || 'Could not place your order. Please try again.')
       return
     }
-    setPlaced({ number: data.order_number, total: Number(data.total), phone: f.phone })
+    setPlaced({ number: data.order_number, total: Number(data.total), phone: f.phone, at: new Date().toISOString() })
+    rememberOrder(data.order_number, f.phone) // so "Track your order" opens without typing the phone again
     trackOrder(data.order_number)
     gaPurchase(data.order_number, items, data.total, shipping)
     setF((prev) => ({ ...prev, note: '' }))
@@ -164,6 +167,11 @@ export default function Checkout() {
           Total {formatPrice(placed.total)}. Our team will call you on +91 {placed.phone} shortly to confirm
           your order and payment. Please note down your order number: you can use it any time to track your order.
         </p>
+        <div className="co-done-steps">
+          <h2>Your delivery progress</h2>
+          <OrderSteps status="new" createdAt={placed.at} />
+          <p className="muted">We will update these steps as your order moves. Open <strong>Track your order</strong> any time to see where it is.</p>
+        </div>
         <div className="co-done-actions">
           <Link to={`/track-order?order=${placed.number}`} className="btn-dark">Track your order</Link>
           <Link to="/shop" className="btn-outline">Continue shopping</Link>

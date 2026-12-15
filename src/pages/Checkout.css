@@ -150,7 +150,12 @@
   color: var(--sale);
   font-size: 13px;
 }
-.co-done { max-width: 560px; margin: 0 auto; padding: 90px 20px 110px; text-align: center; }
+.co-done { max-width: 860px; margin: 0 auto; padding: 90px 20px 110px; text-align: center; }
+.co-done > p.muted { max-width: 560px; margin-left: auto; margin-right: auto; }
+.co-done-steps { margin: 0 0 30px; padding: 24px 22px 20px; border-radius: var(--radius-lg); background: var(--card); border: 1px solid var(--line); }
+.co-done-steps h2 { margin: 0 0 20px; font-size: 16px; color: var(--ink); }
+.co-done-steps .track-steps { margin-bottom: 18px; }
+.co-done .co-done-steps > .muted { margin: 0; font-size: 14px; }
 .co-done-icon {
   display: inline-grid;
   place-items: center;

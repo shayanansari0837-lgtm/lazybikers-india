@@ -2,18 +2,22 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatPrice } from '../data/products'
-import { CheckIcon, TruckIcon } from '../components/Icons'
+import { TruckIcon } from '../components/Icons'
+import OrderSteps from '../components/OrderSteps'
 import { CANCELLED, ORDER_STEPS, stepIndex } from '../data/orderStatus'
+import { findMyOrder, myOrders } from '../lib/myOrders'
 import './TrackOrder.css'
 
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-const fmtWhen = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 export default function TrackOrder() {
   const [params] = useSearchParams()
+  // An order placed on this device is opened straight away, without typing the phone number.
+  const [saved] = useState(() => findMyOrder(params.get('order')))
+  const [recent] = useState(myOrders)
   const [number, setNumber] = useState(params.get('order') || '')
-  const [phone, setPhone] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [phone, setPhone] = useState(saved?.phone || '')
+  const [busy, setBusy] = useState(Boolean(saved))
   const [error, setError] = useState('')
   const [order, setOrder] = useState(null)
 
@@ -21,13 +25,8 @@ export default function TrackOrder() {
     document.title = 'Track your order | Lazy Bikers India'
   }, [])
 
-  async function submit(e) {
-    e.preventDefault()
-    const num = number.trim().toUpperCase()
-    const ph = phone.replace(/\D/g, '').slice(-10)
-    if (!/^LB-/.test(num)) return setError('Order numbers start with LB-, for example LB-261204-A1B2C.')
-    if (ph.length !== 10) return setError('Please enter the 10-digit phone number you used for the order.')
-    if (!supabase) return setError('Order tracking is not available right now. Please contact us.')
+  async function lookup(num, ph) {
+    if (!supabase) { setBusy(false); return setError('Order tracking is not available right now. Please contact us.') }
     setBusy(true)
     setError('')
     const { data, error } = await supabase.rpc('track_order', { p_number: num, p_phone: ph })
@@ -35,6 +34,27 @@ export default function TrackOrder() {
     if (error) return setError('Something went wrong. Please try again in a moment.')
     if (!data) return setError('We could not find an order with this number and phone number. Please check both and try again.')
     setOrder(data)
+    window.scrollTo(0, 0)
+  }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opening a saved order once on arrival
+    if (saved) lookup(saved.number, saved.phone)
+  }, [saved])
+
+  function submit(e) {
+    e.preventDefault()
+    const num = number.trim().toUpperCase()
+    const ph = phone.replace(/\D/g, '').slice(-10)
+    if (!/^LB-/.test(num)) return setError('Order numbers start with LB-, for example LB-261204-A1B2C.')
+    if (ph.length !== 10) return setError('Please enter the 10-digit phone number you used for the order.')
+    lookup(num, ph)
+  }
+
+  function openRecent(o) {
+    setNumber(o.number)
+    setPhone(o.phone)
+    lookup(o.number, o.phone)
   }
 
   return (
@@ -61,6 +81,22 @@ export default function TrackOrder() {
             {error && <p className="track-error">{error}</p>}
             <button className="btn-dark" disabled={busy}>{busy ? 'Finding your order…' : 'Track order'}</button>
           </form>
+          {recent.length > 0 && (
+            <div className="track-recent">
+              <h2>Your orders on this device</h2>
+              <ul>
+                {recent.map((o) => (
+                  <li key={o.number}>
+                    <button type="button" onClick={() => openRecent(o)} disabled={busy}>
+                      <strong>{o.number}</strong>
+                      {o.at && <span className="muted">Placed {fmtDay(o.at)}</span>}
+                      <span className="track-recent-go">Track →</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <p className="track-help">You can find your order number on the screen shown after ordering. Can't find it? <Link to="/contact">Contact us</Link>.</p>
         </section>
       ) : (
@@ -74,8 +110,6 @@ function OrderStatus({ order: o, onBack }) {
   const cancelled = o.status === 'cancelled'
   const reached = Math.max(0, stepIndex(o.status))
   const current = ORDER_STEPS[reached]
-  // A step reached again later (e.g. after a correction) shows its latest time.
-  const when = (s) => (s === 'new' ? o.created_at : o.status_at?.[s])
   const note = (s) => o.status_notes?.[s]
 
   return (
@@ -97,19 +131,7 @@ function OrderStatus({ order: o, onBack }) {
             <p className="track-message">{current.message}</p>
             {note(current.value) && <p className="track-note"><strong>Update:</strong> {note(current.value)}</p>}
           </div>
-          <ol className="track-steps" aria-label="Delivery progress">
-            {ORDER_STEPS.map((st, i) => (
-              <li key={st.value} className={(i <= reached ? 'done' : '') + (i === reached ? ' current' : '')}
-                aria-current={i === reached ? 'step' : undefined}>
-                <span className="track-dot">{i <= reached && <CheckIcon size={14} />}</span>
-                <div className="track-step-text">
-                  <strong>{st.label}</strong>
-                  {i <= reached && when(st.value) && <small>{fmtWhen(when(st.value))}</small>}
-                  {i <= reached && i !== reached && note(st.value) && <small className="track-step-note">{note(st.value)}</small>}
-                </div>
-              </li>
-            ))}
-          </ol>
+          <OrderSteps status={o.status} createdAt={o.created_at} statusAt={o.status_at} notes={o.status_notes} />
         </>
       )}
 
