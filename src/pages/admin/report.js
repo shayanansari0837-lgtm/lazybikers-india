@@ -23,6 +23,10 @@ export function rangeFor(kind, customFrom, customTo) {
     }
     case 'month':
       return { from: new Date(today.getFullYear(), today.getMonth(), 1), to: addDays(today, 1) }
+    case 'last7':
+    case 'last30':
+    case 'last90': // the last N days, today included
+      return { from: addDays(today, -(Number(kind.slice(4)) - 1)), to: addDays(today, 1) }
     case 'lastMonth':
       return { from: new Date(today.getFullYear(), today.getMonth() - 1, 1), to: new Date(today.getFullYear(), today.getMonth(), 1) }
     case 'custom': {

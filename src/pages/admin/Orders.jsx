@@ -8,6 +8,16 @@ import { CANCELLED, ORDER_STATUSES, nextStep, statusInfo, statusLabel } from '..
 
 const ON_THE_WAY = ['shipped', 'in_transit', 'out_for_delivery']
 
+// Date filter for the orders list.
+const DATE_FILTERS = [
+  ['all', 'All time'],
+  ['today', 'Today'],
+  ['last7', 'Last 7 days'],
+  ['last30', 'Last 30 days'],
+  ['last90', 'Last 90 days'],
+  ['custom', 'Choose dates'],
+]
+
 // Errors when supabase/order-status.sql has not been run yet get a clear hint.
 function updateError(error) {
   const m = error?.message || 'no permission'
@@ -26,6 +36,9 @@ export default function Orders({ setToast, onCountNew }) {
   const [loadError, setLoadError] = useState('')
   const [status, setStatus] = useState('')
   const [query, setQuery] = useState('')
+  const [dateKind, setDateKind] = useState('all')
+  const [dateFrom, setDateFrom] = useState(() => ymd(new Date(Date.now() - 6 * 864e5)))
+  const [dateTo, setDateTo] = useState(() => ymd(new Date()))
   const [openId, setOpenId] = useState(null)
   const [showReport, setShowReport] = useState(false)
   const [selected, setSelected] = useState(() => new Set()) // order ids ticked for labels
@@ -68,12 +81,25 @@ export default function Orders({ setToast, onCountNew }) {
     }
   }, [orders])
 
+  const dateRange = rangeFor(dateKind, dateFrom, dateTo)
+  const badDates = dateKind === 'custom' && (!dateRange || dateRange.from >= dateRange.to)
+
   const list = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return (orders || [])
-      .filter((o) => (status ? o.status === status : true))
+    if (badDates) return []
+    return filterOrders(orders || [], dateRange, status)
       .filter((o) => !q || [o.order_number, o.customer?.name, o.customer?.phone, o.customer?.city].join(' ').toLowerCase().includes(q))
-  }, [orders, status, query])
+    // dateRange is rebuilt every render; its inputs are the real dependencies
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders, status, query, dateKind, dateFrom, dateTo, badDates])
+
+  const listValue = list.filter((o) => o.status !== 'cancelled').reduce((n, o) => n + Number(o.total), 0)
+  const filtered = Boolean(query.trim() || status || dateKind !== 'all')
+  function clearFilters() {
+    setQuery('')
+    setStatus('')
+    setDateKind('all')
+  }
 
   async function update(order, changes, message) {
     const { data, error } = await supabase.from('orders').update(changes).eq('id', order.id).select('*')
@@ -158,6 +184,31 @@ export default function Orders({ setToast, onCountNew }) {
           </select>
         </div>
 
+        <div className="adm-datebar">
+          <div className="adm-range" role="group" aria-label="Order date">
+            {DATE_FILTERS.map(([k, l]) => (
+              <button key={k} type="button" className={dateKind === k ? 'active' : ''} aria-pressed={dateKind === k} onClick={() => setDateKind(k)}>{l}</button>
+            ))}
+          </div>
+          {dateKind === 'custom' && (
+            <div className="adm-datebar-pick">
+              <label className="adm-field"><span>From</span><input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} /></label>
+              <label className="adm-field"><span>To</span><input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} /></label>
+            </div>
+          )}
+          {orders && (
+            <p className="adm-datebar-sum">
+              {badDates ? 'Please choose a valid From and To date.' : (
+                <>
+                  <strong>{list.length}</strong> order{list.length === 1 ? '' : 's'} · <strong>{formatPrice(listValue)}</strong>
+                  <span className="adm-muted"> (cancelled not counted)</span>
+                  {filtered && <> · <button type="button" className="adm-link" onClick={clearFilters}>Clear filters</button></>}
+                </>
+              )}
+            </p>
+          )}
+        </div>
+
         {chosen.length > 0 ? (
           <div className="adm-bulk" role="region" aria-label="Selected orders">
             <span><strong>{chosen.length}</strong> selected</span>
@@ -208,7 +259,7 @@ export default function Orders({ setToast, onCountNew }) {
           </table>
           {orders === null && <p className="adm-empty">Loading orders…</p>}
           {orders && list.length === 0 && !loadError && (
-            <p className="adm-empty">{orders.length ? 'No orders match your search.' : 'No orders yet. They will appear here when customers check out.'}</p>
+            <p className="adm-empty">{orders.length ? 'No orders match these filters.' : 'No orders yet. They will appear here when customers check out.'}</p>
           )}
         </div>
       </div>

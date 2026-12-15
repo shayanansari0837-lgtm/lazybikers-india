@@ -82,7 +82,8 @@
 .adm-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; flex: 1; min-width: 0; }
 .adm-field > span { font-size: 13px; font-weight: 600; color: var(--ink); }
 .adm-field small, .adm-check small { font-weight: 400; color: var(--muted); }
-.adm input:not([type='checkbox']):not([type='radio']), .adm select, .adm textarea,
+/* :where() keeps this rule as weak as plain '.adm input', so specific rules below (search, password) still win */
+.adm input:where(:not([type='checkbox'], [type='radio'])), .adm select, .adm textarea,
 .adm-login input {
   width: 100%;
   padding: 10px 12px;
@@ -196,6 +197,14 @@
 .adm-table-card { overflow: hidden; }
 .adm-toolbar { display: flex; gap: 12px; padding: 14px; border-bottom: 1px solid var(--line); }
 .adm-toolbar select { width: 200px; flex-shrink: 0; }
+.adm-datebar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.adm-datebar .adm-range button { padding: 7px 12px; font-size: 13px; }
+.adm-datebar-pick { display: flex; gap: 10px; }
+.adm-datebar-pick .adm-field { margin: 0; }
+.adm-datebar-pick input { width: 160px; }
+.adm-datebar-sum { margin: 0 0 0 auto; font-size: 14px; color: var(--ink); align-self: center; }
+.adm-datebar-sum .adm-link { font-size: 14px; }
+@media (max-width: 700px) { .adm-datebar-sum { margin-left: 0; width: 100%; } .adm-datebar-pick input { width: 100%; } .adm-datebar-pick { width: 100%; } .adm-datebar-pick .adm-field { flex: 1; } }
 .adm-search { position: relative; flex: 1; }
 .adm-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 .adm .adm-search input { padding-left: 36px; }
