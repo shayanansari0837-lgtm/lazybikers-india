@@ -431,11 +431,35 @@
 .adm-status-pill.is-confirmed { background: #e8eefc; color: #1d4ed8; }
 .adm-status-pill.is-shipped { background: #f1e9fb; color: #7e22ce; }
 .adm-status-pill.is-packed { background: #fdf0dc; color: #8a5a00; }
-.adm-status-pill.is-in_transit { background: #f1e9fb; color: #7e22ce; }
+.adm-status-pill.is-in_transit { background: #eceafe; color: #4338ca; }
 .adm-status-pill.is-out_for_delivery { background: #e0f2f1; color: #0f766e; }
 .adm-status-pill.is-delivered { background: #e7f4ec; color: var(--success); }
-.adm-stats-orders { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.adm-stats-orders .adm-stat small { display: block; font-size: 12px; margin-top: 2px; }
+.adm-stats-3 { grid-template-columns: repeat(3, 1fr); margin-bottom: 14px; }
+.adm-stats-3 .adm-stat small { display: block; font-size: 12px; margin-top: 2px; }
+/* Status boxes on the Orders page: --st is the status colour (same as the status labels) */
+.adm-st-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; margin-bottom: 22px; }
+.adm-st {
+  --st: var(--muted);
+  position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 12px 10px; text-align: left;
+  font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--st); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); transition: border-color 0.15s, box-shadow 0.15s;
+}
+.adm-st span { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.25; }
+.adm-st strong { font-size: 22px; line-height: 1.1; color: var(--ink); }
+.adm-st:hover { border-color: var(--line-strong); border-top-color: var(--st); }
+.adm-st.active { border-color: var(--ink); border-top-color: var(--st); box-shadow: 0 0 0 2px var(--ink); }
+.adm-st.todo::after { content: ''; position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--st); }
+.adm-st.is-new { --st: var(--accent); }
+.adm-st.is-confirmed { --st: #1d4ed8; }
+.adm-st.is-packed { --st: #b7791f; }
+.adm-st.is-shipped { --st: #7e22ce; }
+.adm-st.is-in_transit { --st: #4338ca; }
+.adm-st.is-out_for_delivery { --st: #0f766e; }
+.adm-st.is-delivered { --st: var(--success); }
+.adm-st.is-cancelled { --st: #9ca3af; }
+@media (max-width: 1100px) { .adm-st-grid { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 640px) { .adm-stats-3 { grid-template-columns: 1fr 1fr; } .adm-stats-3 .adm-stat:first-child { grid-column: 1 / -1; } .adm-st-grid { gap: 8px; } .adm-st { padding: 10px; } .adm-st strong { font-size: 20px; } }
 .adm-status-box { display: flex; flex-direction: column; gap: 12px; padding: 14px; margin-bottom: 14px; border-radius: var(--radius); background: var(--surface); }
 .adm-status-box .adm-field { margin: 0; }
 .adm-status-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }

@@ -67,22 +67,19 @@ export default function Orders({ setToast, onCountNew }) {
     if (orders) onCountNew?.(orders.filter((o) => o.status === 'new').length)
   }, [orders, onCountNew])
 
-  const stats = useMemo(() => {
-    const list = orders || []
-    const today = new Date().toDateString()
-    const active = list.filter((o) => o.status !== 'cancelled')
-    return {
-      newCount: list.filter((o) => o.status === 'new').length,
-      today: list.filter((o) => new Date(o.created_at).toDateString() === today).length,
-      toPack: list.filter((o) => o.status === 'confirmed').length,
-      toDispatch: list.filter((o) => o.status === 'packed').length,
-      onTheWay: list.filter((o) => ON_THE_WAY.includes(o.status)).length,
-      value: active.reduce((n, o) => n + Number(o.total), 0),
-    }
-  }, [orders])
-
   const dateRange = rangeFor(dateKind, dateFrom, dateTo)
   const badDates = dateKind === 'custom' && (!dateRange || dateRange.from >= dateRange.to)
+
+  // The summary and status boxes count the orders in the chosen dates (not the search or status filter).
+  const inRange = badDates ? [] : filterOrders(orders || [], dateRange, '')
+  const todayStr = new Date().toDateString()
+  const stats = {
+    all: inRange.length,
+    today: (orders || []).filter((o) => new Date(o.created_at).toDateString() === todayStr).length,
+    value: inRange.filter((o) => o.status !== 'cancelled').reduce((n, o) => n + Number(o.total), 0),
+    byStatus: Object.fromEntries(ORDER_STATUSES.map((s) => [s.value, inRange.filter((o) => o.status === s.value).length])),
+  }
+  const dateLabel = DATE_FILTERS.find(([k]) => k === dateKind)?.[1]
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -163,13 +160,27 @@ export default function Orders({ setToast, onCountNew }) {
 
       {loadError && <p className="adm-error">{loadError}</p>}
 
-      <div className="adm-stats adm-stats-orders">
-        <div className="adm-card adm-stat"><span>New orders</span><strong>{stats.newCount}</strong></div>
+      <div className="adm-stats adm-stats-3">
+        <div className="adm-card adm-stat"><span>All orders</span><strong>{stats.all}</strong><small className="adm-muted">{dateLabel}</small></div>
         <div className="adm-card adm-stat"><span>Orders today</span><strong>{stats.today}</strong></div>
-        <div className="adm-card adm-stat"><span>To pack</span><strong>{stats.toPack}</strong><small className="adm-muted">confirmed</small></div>
-        <div className="adm-card adm-stat"><span>To dispatch</span><strong>{stats.toDispatch}</strong><small className="adm-muted">packed</small></div>
-        <div className="adm-card adm-stat"><span>On the way</span><strong>{stats.onTheWay}</strong><small className="adm-muted">with the courier</small></div>
-        <div className="adm-card adm-stat"><span>Total value</span><strong>{formatPrice(stats.value)}</strong></div>
+        <div className="adm-card adm-stat"><span>Total value</span><strong>{formatPrice(stats.value)}</strong><small className="adm-muted">{dateLabel} · cancelled not counted</small></div>
+      </div>
+
+      {/* One box per status, in delivery order. Click to show only those orders; click again to show all. */}
+      <div className="adm-st-grid" role="group" aria-label="Orders by status">
+        {ORDER_STATUSES.map((s) => {
+          const n = stats.byStatus[s.value]
+          const todo = n > 0 && ['new', 'confirmed', 'packed'].includes(s.value)
+          return (
+            <button key={s.value} type="button" aria-pressed={status === s.value}
+              className={'adm-st is-' + s.value + (status === s.value ? ' active' : '') + (todo ? ' todo' : '')}
+              onClick={() => setStatus(status === s.value ? '' : s.value)}
+              title={todo ? 'Needs action' : undefined}>
+              <span>{s.admin}</span>
+              <strong>{n}</strong>
+            </button>
+          )
+        })}
       </div>
 
       <div className="adm-card adm-table-card">
