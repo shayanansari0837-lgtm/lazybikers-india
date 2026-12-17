@@ -3,8 +3,18 @@ import { supabase } from '../../lib/supabase'
 import ProductCard from '../../components/ProductCard'
 import { BRAND_NEW_TAG, BRANDS, CATEGORIES, formatPrice, normalizeProduct } from '../../data/products'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon, UploadIcon } from '../../components/Icons'
+import { MAX_PHOTOS } from '../../data/products'
+import { fileMB, isHeic, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, shrinkImage } from '../../lib/shrinkImage'
 
 const BUCKET = 'product-images'
+
+// Why a chosen file can't be used as a product photo (null = fine).
+function photoProblem(file) {
+  if (isHeic(file)) return `"${file.name}" is an iPhone HEIC photo, which most browsers can't show. On the iPhone set Settings → Camera → Formats → Most Compatible, or share the photo to your computer as JPG.`
+  if (!file.type.startsWith('image/')) return `"${file.name}" is not a photo.`
+  if (file.size > MAX_UPLOAD_BYTES) return `"${file.name}" is ${fileMB(file.size)}. Please choose a photo up to ${MAX_UPLOAD_MB} MB.`
+  return null
+}
 const TAGS = [
   { value: 'bestseller', label: 'Best seller', hint: 'Shows in "Best sellers" + badge' },
   { value: 'new', label: 'New arrival', hint: 'Shows in "New arrivals" + badge' },
@@ -28,7 +38,8 @@ function toForm(p, condition) {
     type: p?.type || '',
     price: p ? String(p.price) : '',
     mrp: p ? String(p.mrp) : '',
-    stock: p?.stock == null ? '' : String(p.stock),
+    // A new pre-owned product is one piece: stock 1, so it shows "Sold out" after its order.
+    stock: p?.stock == null ? (!p && condition === 'used' ? '1' : '') : String(p.stock),
     offer: p?.offer || '',
     tags: (p?.tags || []).filter((t) => t !== BRAND_NEW_TAG), // condition is kept separately
     images: p?.images || [],
@@ -87,28 +98,38 @@ export default function ProductForm({ product, products, condition, onCancel, on
   function addImageUrl() {
     const url = imageUrl.trim()
     if (!/^https?:\/\//i.test(url)) return setError('Image link must start with http:// or https://')
+    if (f.images.length >= MAX_PHOTOS) return setError(`A product can have up to ${MAX_PHOTOS} photos. Remove one to add another.`)
     setError('')
     set('images', [...f.images, url])
     setImageUrl('')
   }
 
   async function uploadFiles(fileList) {
-    const files = [...fileList]
-    if (!files.length) return
+    const all = [...fileList]
+    if (!all.length) return
     setError('')
+    const problems = []
+    const room = MAX_PHOTOS - f.images.length
+    const files = all.slice(0, Math.max(room, 0))
+    if (files.length < all.length) {
+      problems.push(room > 0
+        ? `A product can have up to ${MAX_PHOTOS} photos, so only the first ${room} of the ${all.length} chosen were added.`
+        : `A product can have up to ${MAX_PHOTOS} photos. Remove one to add another.`)
+    }
     const added = []
     for (let i = 0; i < files.length; i++) {
       const file = files[i]
-      if (!file.type.startsWith('image/')) { setError(`"${file.name}" is not an image.`); continue }
-      if (file.size > 5 * 1024 * 1024) { setError(`"${file.name}" is bigger than 5 MB. Please use a smaller photo.`); continue }
+      const problem = photoProblem(file)
+      if (problem) { problems.push(problem); continue }
       setUploading(`Uploading photo ${i + 1} of ${files.length}…`)
-      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')
+      const { blob, type, ext } = await shrinkImage(file)
       const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
-      const { error } = await supabase.storage.from(BUCKET).upload(path, file, { cacheControl: '31536000', contentType: file.type })
-      if (error) { setError(`Upload failed for "${file.name}": ${error.message}`); continue }
+      const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { cacheControl: '31536000', contentType: type })
+      if (error) { problems.push(`Upload failed for "${file.name}": ${error.message}`); continue }
       added.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl)
     }
     setUploading('')
+    if (problems.length) setError(problems.join(' '))
     if (added.length) setF((prev) => ({ ...prev, images: [...prev.images, ...added] }))
     if (fileRef.current) fileRef.current.value = ''
   }
@@ -117,12 +138,12 @@ export default function ProductForm({ product, products, condition, onCancel, on
     if (cutRef.current) cutRef.current.value = ''
     if (!file) return
     if (!/^image\/(png|webp)$/.test(file.type)) return setError('The background-free photo must be a PNG or WebP file (JPG files cannot be transparent).')
-    if (file.size > 5 * 1024 * 1024) return setError('The background-free photo is bigger than 5 MB. Please use a smaller file.')
+    if (file.size > MAX_UPLOAD_BYTES) return setError(`The background-free photo is ${fileMB(file.size)}. Please use a file up to ${MAX_UPLOAD_MB} MB.`)
     setError('')
     setUploading('Uploading background-free photo…')
-    const ext = file.type === 'image/png' ? 'png' : 'webp'
+    const { blob, type, ext } = await shrinkImage(file, { keepAlpha: true })
     const path = `cutouts/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
-    const { error } = await supabase.storage.from(BUCKET).upload(path, file, { cacheControl: '31536000', contentType: file.type })
+    const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { cacheControl: '31536000', contentType: type })
     setUploading('')
     if (error) return setError('Upload failed: ' + error.message)
     set('cutout', supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl)
@@ -219,7 +240,7 @@ export default function ProductForm({ product, products, condition, onCancel, on
             <div className="adm-cond" role="radiogroup" aria-label="Condition">
               {CONDITION_OPTIONS.map((o) => (
                 <label key={o.value} className={'adm-cond-opt' + (f.condition === o.value ? ' active' : '')}>
-                  <input type="radio" name="condition" value={o.value} checked={f.condition === o.value} onChange={() => set('condition', o.value)} />
+                  <input type="radio" name="condition" value={o.value} checked={f.condition === o.value} onChange={() => setF((prev) => ({ ...prev, condition: o.value, stock: isNew && o.value === 'used' && prev.stock === '' ? '1' : prev.stock }))} />
                   <strong>{o.label}</strong>
                   <small>{o.hint}</small>
                 </label>
@@ -282,13 +303,13 @@ export default function ProductForm({ product, products, condition, onCancel, on
                 <input type="number" min="0" inputMode="numeric" value={f.stock} onChange={(e) => set('stock', e.target.value)} placeholder="e.g. 10" />
               </label>
             </div>
-            <p className="adm-hint">When stock is between 1 and 5, the product page shows “Only N left in stock”.</p>
+            <p className="adm-hint">Each order takes items out of stock; cancelling the order puts them back. At 0 the website shows “Sold out”. Between 1 and 5 it shows “Only N left in stock”. Leave empty to not count stock. Pre-owned pieces: keep 1.</p>
           </section>
 
           {/* Photos */}
           <section className="adm-card adm-section">
             <h2>Photos *</h2>
-            <p className="adm-hint">The <strong>1st photo</strong> is the main photo. The <strong>2nd photo</strong> shows when a customer hovers over the product — use a different angle.</p>
+            <p className="adm-hint">The <strong>1st photo</strong> is the main photo. The <strong>2nd photo</strong> shows when a customer hovers over the product — use a different angle. Up to {MAX_PHOTOS} photos ({f.images.length} added), each up to {MAX_UPLOAD_MB} MB; big photos are made lighter automatically.</p>
             {f.images.length > 0 && (
               <div className="adm-images">
                 {f.images.map((src, i) => (
@@ -305,7 +326,7 @@ export default function ProductForm({ product, products, condition, onCancel, on
               </div>
             )}
             <div className="adm-upload-row">
-              <button type="button" className="adm-btn adm-btn-dark" onClick={() => fileRef.current?.click()} disabled={Boolean(uploading)}>
+              <button type="button" className="adm-btn adm-btn-dark" onClick={() => fileRef.current?.click()} disabled={Boolean(uploading) || f.images.length >= MAX_PHOTOS}>
                 <UploadIcon size={16} /> {uploading || 'Upload photos'}
               </button>
               <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => uploadFiles(e.target.files)} />

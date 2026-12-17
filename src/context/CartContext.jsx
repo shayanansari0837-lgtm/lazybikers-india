@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { supabase } from '../lib/supabase'
 import { visitorId } from '../lib/visitor'
 import { trackAddToCart } from '../lib/analytics'
+import { isSoldOut } from '../data/products'
 
 const CartContext = createContext(null)
 
@@ -64,6 +65,20 @@ export function CartProvider({ children }) {
   // unless `quiet` (Buy it now goes straight to checkout).
   function addItem(product, variant = null, qty = 1, { quiet = false } = {}) {
     const key = product.id + '|' + (variant || '')
+    const info = { name: product.name, image: product.images?.[0], at: Date.now() }
+    // Products with a stock number: the cart never holds more than is left (all sizes together).
+    if (product.stock != null) {
+      const inCart = items.filter((i) => i.id === product.id).reduce((n, i) => n + i.qty, 0)
+      const room = Math.max(0, product.stock - inCart)
+      if (isSoldOut(product) || room === 0) {
+        if (!quiet) setAdded({ ...info, note: isSoldOut(product) ? 'Sorry, this is sold out' : `Only ${product.stock} available, already in your cart`, warn: true })
+        return 0
+      }
+      if (qty > room) {
+        info.note = `Only ${product.stock} available`
+        qty = room
+      }
+    }
     setItems((prev) => {
       const existing = prev.find((i) => i.key === key)
       if (existing) {
@@ -74,8 +89,9 @@ export function CartProvider({ children }) {
         { key, id: product.id, slug: product.slug, name: product.name, price: product.price, image: product.images[0], variant, qty },
       ]
     })
-    if (!quiet) setAdded({ name: product.name, image: product.images?.[0], at: Date.now() })
+    if (!quiet) setAdded(info)
     trackAddToCart(product, variant, qty)
+    return qty
   }
 
   function updateQty(key, qty) {

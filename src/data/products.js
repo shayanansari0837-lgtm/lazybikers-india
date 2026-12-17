@@ -827,4 +827,27 @@ export function normalizeProduct(p) {
   }
 }
 
+// Most photos one product can have (admin form and Excel import: Image 1 … Image 10).
+export const MAX_PHOTOS = 10
+
+// Stock: null = not counted (always available), 0 = sold out (e.g. a pre-owned bike after its order).
+export const isSoldOut = (p) => p?.stock != null && p.stock <= 0
+// Sold-out products move to the end of a list (order otherwise kept).
+export const soldOutLast = (list) => [...list.filter((p) => !isSoldOut(p)), ...list.filter(isSoldOut)]
+
+// Cart lines whose product doesn't have enough stock left: { [line key]: 'Sold out' | 'Only N left' }.
+// Quantities of the same product in different sizes are added together.
+export function cartStockIssues(items, products) {
+  const byId = new Map(products.map((p) => [p.id, p]))
+  const total = {}
+  for (const i of items) total[i.id] = (total[i.id] || 0) + i.qty
+  const out = {}
+  for (const i of items) {
+    const p = byId.get(i.id)
+    if (p?.stock == null || total[i.id] <= p.stock) continue
+    out[i.key] = p.stock <= 0 ? 'Sold out' : `Only ${p.stock} left`
+  }
+  return out
+}
+
 export const formatPrice = (n) => '₹' + Number(n || 0).toLocaleString('en-IN')

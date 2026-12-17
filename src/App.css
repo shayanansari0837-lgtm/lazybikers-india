@@ -320,6 +320,16 @@ a { color: inherit; }
 }
 .pcard-badge { left: 12px; background: var(--card); color: var(--ink); box-shadow: var(--shadow-sm); }
 .pcard-off { right: 12px; background: var(--sale); color: #fff; }
+/* Sold out (stock 0) */
+.pcard-badge.is-sold { background: var(--ink); color: #fff; }
+.pcard.is-sold .pcard-media img { filter: grayscale(0.6); opacity: 0.75; }
+.pcard.is-sold .pcard-off { display: none; }
+.pcard-btn.is-sold, .pcard-blend .pcard-btn.is-sold { background: var(--surface); color: var(--muted); border-color: var(--line); cursor: default; }
+.pdp-sold { margin: 0; padding: 10px 14px; border-radius: var(--radius); background: var(--surface); color: var(--ink); font-weight: 600; font-size: 14px; }
+.stock-warn { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--sale); }
+.stock-warn .link-btn { font-size: 12px; }
+.added-toast.is-warn { background: #7a1f1f; }
+.added-note { color: #ffd9a8; opacity: 1 !important; }
 
 .pcard-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .pcard-brand { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }

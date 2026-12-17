@@ -1,9 +1,9 @@
 // Excel bulk import: the template definition, template download and file parsing.
 import readXlsxFile from 'read-excel-file/browser'
 import writeXlsxFile from 'write-excel-file/browser'
-import { BRAND_NEW_TAG, CATEGORIES } from '../../data/products'
+import { BRAND_NEW_TAG, CATEGORIES, MAX_PHOTOS } from '../../data/products'
 
-const IMAGE_COLS = 5
+const IMAGE_COLS = MAX_PHOTOS
 
 // Column order in the template. `key` is what the importer reads; `title` is the header in Excel.
 export const COLUMNS = [
@@ -198,7 +198,8 @@ export async function parseExcel(file, existing, condition = 'used') {
         type: clean(r.type),
         price: price || 0,
         mrp: mrpRaw > 0 ? mrpRaw : price || 0,
-        stock: stockRaw == null || Number.isNaN(stockRaw) ? null : Math.floor(stockRaw),
+        // An empty stock on a pre-owned bicycle means one piece (so it shows Sold out after its order).
+        stock: stockRaw == null || Number.isNaN(stockRaw) ? (!brandNew && category === 'bicycles' ? 1 : null) : Math.floor(stockRaw),
         offer: clean(r.offer) || null,
         tags,
         images,

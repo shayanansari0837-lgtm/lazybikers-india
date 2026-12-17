@@ -179,3 +179,4 @@
 .co-done-no strong { font-family: var(--font-display); letter-spacing: 0.04em; }
 .co-done .muted { margin: 0 0 28px; line-height: 1.6; }
 .co-done-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.co-items .stock-warn { margin: 3px 0 0; font-size: 12px; font-weight: 600; color: var(--sale); }

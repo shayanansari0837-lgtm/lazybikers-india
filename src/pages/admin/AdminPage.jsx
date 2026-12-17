@@ -170,6 +170,7 @@ function Dashboard({ email, me, onMeChanged }) {
     bikes: products.filter((p) => p.category === 'bicycles').length,
     sale: products.filter((p) => p.mrp > p.price).length,
     low: products.filter((p) => p.stock > 0 && p.stock <= 5).length,
+    soldOut: products.filter((p) => p.stock != null && p.stock <= 0).length,
   }), [products])
 
   const list = useMemo(() => {
@@ -327,11 +328,12 @@ function Dashboard({ email, me, onMeChanged }) {
 
             {loadError && <p className="adm-error">Could not load products from the database: {loadError}</p>}
 
-            <div className="adm-stats">
+            <div className="adm-stats adm-stats-5">
               <Stat label="Total products" value={stats.total} />
               <Stat label="Bicycles" value={stats.bikes} />
               <Stat label="On sale" value={stats.sale} />
               <Stat label="Low stock (1–5)" value={stats.low} />
+              <Stat label="Sold out" value={stats.soldOut} />
             </div>
 
             <div className="adm-card adm-table-card">
@@ -406,7 +408,7 @@ function Dashboard({ email, me, onMeChanged }) {
                             {off > 0 && <s className="adm-muted"> {formatPrice(p.mrp)}</s>}
                           </td>
                           <td>{off > 0 ? <span className="adm-pill adm-pill-sale">{off}% off</span> : <span className="adm-muted">—</span>}</td>
-                          <td>{p.stock == null ? <span className="adm-muted">—</span> : p.stock}</td>
+                          <td>{p.stock == null ? <span className="adm-muted">—</span> : p.stock <= 0 ? <span className="adm-status-pill is-alert">Sold out</span> : p.stock}</td>
                           <td>
                             <div className="adm-row-actions">
                               <a href={`/product/${p.slug}`} target="_blank" rel="noreferrer" className="adm-icon-btn" title="View on website"><EyeIcon size={16} /></a>

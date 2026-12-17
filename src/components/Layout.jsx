@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
-import { CATEGORIES, formatPrice } from '../data/products'
+import { CATEGORIES, cartStockIssues, formatPrice } from '../data/products'
+import { useProducts } from '../context/ProductsContext'
 import useScrollReveal from '../hooks/useScrollReveal'
 import { trackPageView } from '../lib/analytics'
 import { BUSINESS, POLICY } from '../data/business'
@@ -107,9 +108,13 @@ function AddedToast() {
   }, [added, setAdded])
   if (!added || open) return null
   return (
-    <div className="added-toast" role="status" key={added.at}>
+    <div className={'added-toast' + (added.warn ? ' is-warn' : '')} role="status" key={added.at}>
       {added.image && <img src={added.image} alt="" />}
-      <span><strong>Added to cart</strong><small>{added.name}</small></span>
+      <span>
+        <strong>{added.warn ? 'Not added' : 'Added to cart'}</strong>
+        <small>{added.name}</small>
+        {added.note && <small className="added-note">{added.note}</small>}
+      </span>
       <button type="button" onClick={() => { setAdded(null); setOpen(true) }}>View cart</button>
     </div>
   )
@@ -117,7 +122,15 @@ function AddedToast() {
 
 function CartDrawer() {
   const { items, subtotal, updateQty, open, setOpen } = useCart()
+  const { products } = useProducts()
   const navigate = useNavigate()
+  const issues = cartStockIssues(items, products)
+  // The + button stops at the stock (all sizes of a product together).
+  const canAddMore = (i) => {
+    const p = products.find((x) => x.id === i.id)
+    if (p?.stock == null) return true
+    return items.filter((x) => x.id === i.id).reduce((n, x) => n + x.qty, 0) < p.stock
+  }
   return (
     <>
       <div className={'drawer-overlay' + (open ? ' show' : '')} onClick={() => setOpen(false)} />
@@ -142,10 +155,11 @@ function CartDrawer() {
                 <Link to={`/product/${i.slug}`} onClick={() => setOpen(false)}>{i.name}</Link>
                 {i.variant && <p className="muted small">{i.variant}</p>}
                 <p className="small"><strong>{formatPrice(i.price)}</strong></p>
+                {issues[i.key] && <p className="stock-warn">{issues[i.key] === 'Sold out' ? 'Sold out. Please remove it.' : `${issues[i.key]}. Please lower the quantity.`}</p>}
                 <div className="qty small-qty">
-                  <button onClick={() => updateQty(i.key, i.qty - 1)}>−</button>
+                  <button onClick={() => updateQty(i.key, i.qty - 1)} aria-label="Decrease">−</button>
                   <span>{i.qty}</span>
-                  <button onClick={() => updateQty(i.key, i.qty + 1)}>+</button>
+                  <button onClick={() => updateQty(i.key, i.qty + 1)} disabled={!canAddMore(i)} aria-label="Increase">+</button>
                 </div>
               </div>
             </div>

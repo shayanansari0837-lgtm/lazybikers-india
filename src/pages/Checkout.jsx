@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { supabase } from '../lib/supabase'
 import { gaBeginCheckout, gaPurchase, trackCheckoutDetails, trackOrder } from '../lib/analytics'
-import { formatPrice } from '../data/products'
+import { cartStockIssues, formatPrice } from '../data/products'
+import { useProducts } from '../context/ProductsContext'
 import { DELIVERY_NOTE, STATES, shippingFor } from '../data/shop'
 import { CheckIcon, ShieldIcon, TruckIcon } from '../components/Icons'
 import OrderSteps from '../components/OrderSteps'
@@ -41,7 +42,10 @@ function validate(f) {
 }
 
 export default function Checkout() {
-  const { items, subtotal, setOpen, clearCart, saveContact } = useCart()
+  const { items, subtotal, setOpen, clearCart, saveContact, updateQty } = useCart()
+  const { products, reload: reloadProducts } = useProducts()
+  const stockIssues = cartStockIssues(items, products)
+  const hasStockIssue = Object.keys(stockIssues).length > 0
   const [f, setF] = useState(loadSaved)
   const [errors, setErrors] = useState({})
   const [pinState, setPinState] = useState('') // '', 'loading', 'found', 'notfound'
@@ -136,6 +140,7 @@ export default function Checkout() {
     }
 
     if (!supabase) return setOrderError('Ordering is temporarily unavailable. Please try again later.')
+    if (hasStockIssue) return setOrderError('Some items in your cart are no longer available. Please check the order summary.')
     setPlacing(true)
     setOrderError('')
     const customer = { ...f, gstin: f.wantsGst ? f.gstin : '', business: f.wantsGst ? f.business : '' }
@@ -145,6 +150,8 @@ export default function Checkout() {
     setPlacing(false)
     if (error) {
       setOrderError(error.message || 'Could not place your order. Please try again.')
+      // Someone else may have just bought it: refresh stock so the summary shows what to change.
+      if (/sold|left/i.test(error.message || '')) reloadProducts()
       return
     }
     setPlaced({ number: data.order_number, total: Number(data.total), phone: f.phone, at: new Date().toISOString() })
@@ -300,6 +307,12 @@ export default function Checkout() {
                   <div>
                     <p>{i.name}</p>
                     {i.variant && <small>{i.variant}</small>}
+                    {stockIssues[i.key] && (
+                      <p className="stock-warn">
+                        {stockIssues[i.key]}.{' '}
+                        <button type="button" className="link-btn" onClick={() => updateQty(i.key, 0)}>Remove</button>
+                      </p>
+                    )}
                   </div>
                   <strong>{formatPrice(i.price * i.qty)}</strong>
                 </li>
@@ -314,7 +327,7 @@ export default function Checkout() {
             <p className="muted small">Inclusive of all taxes</p>
 
             {orderError && <p className="co-error" role="alert">{orderError}</p>}
-            <button className="btn-dark full co-place" disabled={placing}>
+            <button className="btn-dark full co-place" disabled={placing || hasStockIssue}>
               {placing ? 'Placing your order…' : <>Place order · {formatPrice(total)}</>}
             </button>
 

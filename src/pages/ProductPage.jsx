@@ -10,7 +10,7 @@ import { useCart } from '../context/CartContext'
 import { gaViewItem } from '../lib/analytics'
 import { useProducts } from '../context/ProductsContext'
 import { POLICY } from '../data/business'
-import { averageRating, conditionLabel, formatPrice, getCategory, getProduct, isBrandNew, similarProducts } from '../data/products'
+import { averageRating, conditionLabel, formatPrice, getCategory, getProduct, isBrandNew, isSoldOut, similarProducts } from '../data/products'
 import usePageTitle from '../hooks/usePageTitle'
 import './ProductPage.css'
 
@@ -119,7 +119,9 @@ function ProductView({ product, products }) {
             )}
           </div>
           {product.offer && <p className="pdp-offer"><span>OFFER</span>{product.offer}</p>}
-          {product.stock > 0 && product.stock <= 5 && <p className="pdp-stock">Only {product.stock} left in stock</p>}
+          {isSoldOut(product)
+            ? <p className="pdp-sold">Sold out{isBrandNew(product) ? '' : '. This pre-owned piece has found a new rider.'}</p>
+            : product.stock > 0 && product.stock <= 5 && <p className="pdp-stock">Only {product.stock} left in stock</p>}
           <p className="muted small">Inclusive of all taxes.</p>
 
           {product.variant && (
@@ -137,11 +139,15 @@ function ProductView({ product, products }) {
             <div className="qty">
               <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease">−</button>
               <span>{qty}</span>
-              <button onClick={() => setQty((q) => q + 1)} aria-label="Increase">+</button>
+              <button onClick={() => setQty((q) => (product.stock != null ? Math.min(product.stock, q + 1) : q + 1))}
+                disabled={product.stock != null && qty >= product.stock} aria-label="Increase">+</button>
             </div>
-            <button className="btn-dark grow" onClick={() => addItem(product, variant, qty)}>Add to cart</button>
+            <button className="btn-dark grow" disabled={isSoldOut(product)} onClick={() => addItem(product, variant, qty)}>{isSoldOut(product) ? 'Sold out' : 'Add to cart'}</button>
           </div>
-          <button className="btn-outline full" onClick={() => { addItem(product, variant, qty, { quiet: true }); navigate('/checkout') }}>Buy it now</button>
+          {!isSoldOut(product) && (
+            <button className="btn-outline full" onClick={() => { addItem(product, variant, qty, { quiet: true }); navigate('/checkout') }}>Buy it now</button>
+          )}
+          {isSoldOut(product) && <Link to={isBrandNew(product) ? '/collections/brand-new' : '/collections/pre-owned'} className="btn-outline full">See similar {isBrandNew(product) ? 'brand new' : 'pre-owned'} products</Link>}
 
           <ul className="pdp-perks">
             <li><TruckIcon size={18} /> Free doorstep delivery in Mumbai</li>

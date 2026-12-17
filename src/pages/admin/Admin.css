@@ -435,6 +435,7 @@
 .adm-status-pill.is-out_for_delivery { background: #e0f2f1; color: #0f766e; }
 .adm-status-pill.is-delivered { background: #e7f4ec; color: var(--success); }
 .adm-stats-2 { grid-template-columns: repeat(2, 1fr); margin-bottom: 14px; }
+.adm-stats-5 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .adm-stats-2 .adm-stat small { display: block; font-size: 12px; margin-top: 2px; }
 /* Status boxes on the Orders page: --st is the status colour (same as the status labels) */
 .adm-st-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 10px; margin-bottom: 22px; }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import ProductCard from './components/ProductCard'
 import { SearchIcon } from './components/Icons'
-import { BRANDS, CATEGORIES, SPORTS_BANNER, averageRating, getCategory, isBrandNew } from './data/products'
+import { BRANDS, CATEGORIES, SPORTS_BANNER, averageRating, getCategory, isBrandNew, soldOutLast } from './data/products'
 import { useProducts } from './context/ProductsContext'
 import usePageTitle from './hooks/usePageTitle'
 import { trackSearch } from './lib/analytics'
@@ -65,7 +65,7 @@ function Products() {
     setParams(next, { replace: true })
   }
 
-  const filtered = products
+  const filtered = soldOutLast(products
     .filter((p) => (category ? p.category === category.slug : true))
     .filter((p) => (special ? special.filter(p) : true))
     .filter((p) => (brand ? p.brand.toUpperCase() === brand.toUpperCase() : true))
@@ -73,7 +73,7 @@ function Products() {
       const q = search.toLowerCase()
       return !q || p.name.toLowerCase().includes(q) || p.type.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)
     })
-    .sort(SORTS[sort].fn)
+    .sort(SORTS[sort].fn))
 
   // Analytics: record a search once the customer stops typing for 1.5 seconds.
   const found = filtered.length
