@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import ProductCard from '../../components/ProductCard'
 import { BRAND_NEW_TAG, BRANDS, CATEGORIES, formatPrice, normalizeProduct } from '../../data/products'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon, UploadIcon } from '../../components/Icons'
 import { MAX_PHOTOS } from '../../data/products'
+import { DEFAULT_SETTINGS, lineTax } from './gstMath'
 import { fileMB, isHeic, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, shrinkImage } from '../../lib/shrinkImage'
 
 const BUCKET = 'product-images'
@@ -65,6 +66,31 @@ export default function ProductForm({ product, products, condition, onCancel, on
   const [error, setError] = useState('')
   const fileRef = useRef(null)
   const cutRef = useRef(null)
+
+  // GST (owner only, saved in product_costs; see supabase/gst.sql). Empty = use the category's.
+  const [gst, setGst] = useState({ hsn: '', rate: '', purchase: '' })
+  const [gstCats, setGstCats] = useState(DEFAULT_SETTINGS.categories)
+  const [gstSettings, setGstSettings] = useState(DEFAULT_SETTINGS)
+  const [gstState, setGstState] = useState('loading') // loading | ok | off (gst.sql not run / no access)
+  const gstLoaded = useRef(null) // the saved row, to know if anything changed
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      const [s, c] = await Promise.all([
+        supabase.from('gst_settings').select('*').eq('id', 1).maybeSingle(),
+        product ? supabase.from('product_costs').select('*').eq('product_id', product.id).maybeSingle() : Promise.resolve({ data: null }),
+      ])
+      if (!alive) return
+      if (s.error || c.error) { setGstState('off'); return }
+      if (s.data) { setGstSettings({ ...DEFAULT_SETTINGS, ...s.data }); setGstCats({ ...DEFAULT_SETTINGS.categories, ...(s.data.categories || {}) }) }
+      const row = c.data
+      gstLoaded.current = row
+      setGst({ hsn: row?.hsn || '', rate: row?.gst_rate ?? '', purchase: row?.purchase_price ?? '' })
+      setGstState('ok')
+    })()
+    return () => { alive = false }
+  }, [product])
+  const setG = (key, value) => setGst((prev) => ({ ...prev, [key]: value }))
 
   const set = (key, value) => setF((prev) => ({ ...prev, [key]: value }))
 
@@ -191,7 +217,10 @@ export default function ProductForm({ product, products, condition, onCancel, on
   async function save(e) {
     e.preventDefault()
     const row = buildRow()
-    const problem = validate(row)
+    const gstRate = String(gst.rate).trim()
+    const gstBad = (gstRate !== '' && !(Number(gstRate) >= 0 && Number(gstRate) <= 40)) ||
+      (String(gst.purchase).trim() !== '' && !(Number(gst.purchase) >= 0))
+    const problem = validate(row) || (gstBad ? 'GST: the rate must be between 0 and 40, and "Bought for" must be a number.' : '')
     if (problem) { setError(problem); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
     setSaving(true)
     setError('')
@@ -207,10 +236,25 @@ export default function ProductForm({ product, products, condition, onCancel, on
       result = await supabase.from('products').update(row).eq('id', product.id).select('id')
     }
 
+    if (result.error) { setSaving(false); setError('Could not save: ' + result.error.message); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
+    if (!result.data?.length) { setSaving(false); setError('Could not save: no permission. Please log out and log in again.'); return }
+    const gstNote = await saveGst(result.data[0].id)
     setSaving(false)
-    if (result.error) { setError('Could not save: ' + result.error.message); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
-    if (!result.data?.length) { setError('Could not save: no permission. Please log out and log in again.'); return }
-    onSaved(isNew ? `"${row.name}" added to the website.` : `"${row.name}" updated.`)
+    onSaved((isNew ? `"${row.name}" added to the website.` : `"${row.name}" updated.`) + gstNote)
+  }
+
+  // Saves HSN / GST rate / purchase price for the product (only if something was entered or changed).
+  async function saveGst(id) {
+    if (gstState !== 'ok') return ''
+    const num = (v) => (String(v).trim() === '' ? null : Number(v))
+    const next = { hsn: gst.hsn.trim() || null, gst_rate: num(gst.rate), purchase_price: f.condition === 'used' ? num(gst.purchase) : null }
+    const old = gstLoaded.current
+    const same = old
+      ? (old.hsn || null) === next.hsn && num(old.gst_rate ?? '') === next.gst_rate && num(old.purchase_price ?? '') === next.purchase_price
+      : next.hsn == null && next.gst_rate == null && next.purchase_price == null
+    if (same) return ''
+    const { error } = await supabase.from('product_costs').upsert({ product_id: id, ...next, updated_at: new Date().toISOString() })
+    return error ? ` GST details were not saved: ${error.message}` : ''
   }
 
   // Live preview card
@@ -305,6 +349,9 @@ export default function ProductForm({ product, products, condition, onCancel, on
             </div>
             <p className="adm-hint">Each order takes items out of stock; cancelling the order puts them back. At 0 the website shows “Sold out”. Between 1 and 5 it shows “Only N left in stock”. Leave empty to not count stock. Pre-owned pieces: keep 1.</p>
           </section>
+
+          {/* GST */}
+          <GstSection f={f} gst={gst} setG={setG} cat={gstCats[f.category] || {}} settings={gstSettings} state={gstState} />
 
           {/* Photos */}
           <section className="adm-card adm-section">
@@ -456,5 +503,67 @@ export default function ProductForm({ product, products, condition, onCancel, on
         </aside>
       </div>
     </form>
+  )
+}
+
+const GST_RATES = [0, 5, 12, 18, 28, 40]
+const rs = (n) => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+// "GST" box in the product form: HSN, rate % (empty = category's) and, for pre-owned, the purchase price.
+function GstSection({ f, gst, setG, cat, settings, state }) {
+  const n = (v) => (String(v).trim() === '' || Number.isNaN(Number(v)) ? null : Number(v))
+  const used = f.condition === 'used'
+  const rate = n(gst.rate) ?? n(cat.rate)
+  const price = n(f.price)
+  const badRate = n(gst.rate) != null && (n(gst.rate) < 0 || n(gst.rate) > 40)
+  const t = price != null && rate != null && !badRate
+    ? lineTax({ value: price, qty: 1, rate, used, purchase: used ? n(gst.purchase) : null, settings: { ...settings, scheme: 'regular' } })
+    : null
+  const catName = CATEGORIES.find((c) => c.slug === f.category)?.name || 'category'
+  if (state === 'off') {
+    return (
+      <section className="adm-card adm-section">
+        <h2>GST</h2>
+        <p className="adm-hint">To set the GST rate here, run <code>supabase/gst.sql</code> in Supabase → SQL Editor once (owner only).</p>
+      </section>
+    )
+  }
+  return (
+    <section className="adm-card adm-section">
+      <h2>GST <small className="adm-muted">only you see this</small></h2>
+      <div className="adm-row">
+        <label className="adm-field">
+          <span>GST rate % <small>empty = {catName} rate{cat.rate != null ? ` (${cat.rate}%)` : ''}</small></span>
+          <input list="gst-rates" inputMode="decimal" value={gst.rate} onChange={(e) => setG('rate', e.target.value)}
+            placeholder={cat.rate != null ? `${cat.rate}` : 'e.g. 5'} disabled={state === 'loading'} />
+          <datalist id="gst-rates">{GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}</datalist>
+        </label>
+        <label className="adm-field">
+          <span>HSN code <small>empty = {catName}{cat.hsn ? ` (${cat.hsn})` : ''}</small></span>
+          <input value={gst.hsn} onChange={(e) => setG('hsn', e.target.value)} maxLength={8} placeholder={cat.hsn || 'e.g. 8712'} disabled={state === 'loading'} />
+        </label>
+        {used && (
+          <label className="adm-field">
+            <span>Bought for (₹) <small>for GST on profit</small></span>
+            <input type="number" min="0" inputMode="numeric" value={gst.purchase} onChange={(e) => setG('purchase', e.target.value)} placeholder="e.g. 18000" disabled={state === 'loading'} />
+          </label>
+        )}
+      </div>
+      <div className="adm-rate-chips" role="group" aria-label="Quick GST rate">
+        {GST_RATES.map((r) => (
+          <button key={r} type="button" className={n(gst.rate) === r ? 'active' : ''} onClick={() => setG('rate', n(gst.rate) === r ? '' : String(r))}>{r}%</button>
+        ))}
+      </div>
+      <p className="adm-hint">
+        {badRate ? <span className="gst-bad">GST rate must be between 0 and 40.</span>
+          : t ? (
+            <>
+              Price {formatPrice(price)} includes <strong>GST {rs(t.tax)}</strong> (CGST {rs(t.tax / 2)} + SGST {rs(t.tax / 2)}) at {rate}%
+              {t.basis === 'margin' ? <> on the profit of {formatPrice(t.margin)} (margin scheme)</> : t.basis === 'nocost' ? <> — enter “Bought for” to pay GST only on the profit</> : null}.
+            </>
+          ) : 'Enter the selling price to see the GST inside it.'}
+        {' '}Customers never see the purchase price. The GST page uses these numbers.
+      </p>
+    </section>
   )
 }

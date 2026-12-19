@@ -875,3 +875,8 @@
 .gst-one-total dd { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
 .gst-one-note { margin: 8px 0 0; font-size: 13px; color: var(--text); line-height: 1.45; }
 @media (max-width: 800px) { .gst-one-body { grid-template-columns: 1fr; } }
+/* Product form: quick GST rate buttons */
+.adm-rate-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 14px; }
+.adm-rate-chips button { padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.adm-rate-chips button:hover { background: var(--surface); }
+.adm-rate-chips button.active { background: var(--ink); border-color: var(--ink); color: #fff; }
