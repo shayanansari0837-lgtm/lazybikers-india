@@ -8,6 +8,7 @@ import ImportExcel from './ImportExcel'
 import Carts from './Carts'
 import Analytics from './Analytics'
 import Devices from './Devices'
+import Gst from './Gst'
 import Orders from './Orders'
 import PasswordInput from './PasswordInput'
 import ProductForm from './ProductForm'
@@ -279,6 +280,7 @@ function Dashboard({ email, me, onMeChanged }) {
               {canAnalytics && <button className={section === 'analytics' ? 'active' : ''} onClick={() => { setSection('analytics'); setView(null) }}>Analytics</button>}
               {isOwner && (
                 <>
+                  <button className={section === 'gst' ? 'active' : ''} onClick={() => { setSection('gst'); setView(null) }}>GST</button>
                   <button className={section === 'team' ? 'active' : ''} onClick={() => { setSection('team'); setView(null) }}>Team</button>
                   <button className={section === 'devices' ? 'active' : ''} onClick={() => { setSection('devices'); setView(null) }}>Devices</button>
                 </>
@@ -298,7 +300,9 @@ function Dashboard({ email, me, onMeChanged }) {
         <p className="adm-banner">Team &amp; devices are not switched on yet: run <code>supabase/team.sql</code> in Supabase → SQL Editor.</p>
       )}
       <main className="adm-main">
-        {section === 'team' && isOwner ? (
+        {section === 'gst' && isOwner ? (
+          <Gst setToast={setToast} />
+        ) : section === 'team' && isOwner ? (
           <Team me={me} setToast={setToast} onMeChanged={() => { setSection('orders'); onMeChanged() }} />
         ) : section === 'devices' && isOwner ? (
           <Devices setToast={setToast} />
