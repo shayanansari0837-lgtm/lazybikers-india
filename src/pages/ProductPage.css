@@ -5,16 +5,17 @@
 .pdp-main { display: grid; grid-template-columns: 1.1fr 1fr; gap: 50px; align-items: start; }
 
 /* Gallery */
-.pdp-gallery { position: sticky; top: 100px; }
+.pdp-gallery { position: sticky; top: 100px; min-width: 0; }
 .pdp-image { position: relative; aspect-ratio: 1 / 1; background: var(--surface); overflow: hidden; }
 .pdp-image img { width: 100%; height: 100%; object-fit: cover; }
-.pdp-thumbs { display: flex; gap: 10px; margin-top: 12px; }
+/* Thumbnails: 5 per row (10 photos = 2 rows) */
+.pdp-thumbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 .pdp-thumbs button {
-  width: 80px; height: 80px; padding: 0; border: 2px solid transparent;
+  position: relative; min-width: 0; aspect-ratio: 1; padding: 0; border: 2px solid transparent;
   background: var(--surface); cursor: pointer; opacity: 0.6; transition: 0.2s;
 }
 .pdp-thumbs button.active, .pdp-thumbs button:hover { border-color: var(--ink); opacity: 1; }
-.pdp-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pdp-thumbs img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 
 /* Info */
 .pdp-info { display: flex; flex-direction: column; gap: 16px; }
@@ -113,7 +114,7 @@
   .pdp { padding: 20px 16px 0; }
   .pdp .prow-blend { padding: 50px 0; }
   .pdp-info h1 { font-size: 25px; }
-  .pdp-thumbs button { width: 64px; height: 64px; }
+  .pdp-thumbs { gap: 8px; }
   .pdp-tabs { margin-top: 45px; }
   .reviews-summary, .review-form { padding: 20px; }
   .form-row { grid-template-columns: 1fr; }

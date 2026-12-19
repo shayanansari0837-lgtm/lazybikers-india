@@ -23,7 +23,7 @@ function useSwipe(onSwipe) {
   }
 }
 
-// Product page photos: big photo with arrows, swipe, thumbnails and a full-screen view.
+// Product page photos: big photo with arrows, swipe, thumbnails (5 per row) and a full-screen view.
 export default function ProductGallery({ images, name, badge }) {
   const [idx, setIdx] = useState(0)
   const [full, setFull] = useState(false)
@@ -31,12 +31,6 @@ export default function ProductGallery({ images, name, badge }) {
   const count = images.length
   const go = useCallback((step) => setIdx((i) => (i + step + count) % count), [count])
   const swipe = useSwipe(go)
-  const thumbs = useRef(null)
-
-  // Keep the selected thumbnail in view when the row scrolls.
-  useEffect(() => {
-    thumbs.current?.children[idx]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
-  }, [idx])
 
   return (
     <div className="pdp-gallery">
@@ -56,7 +50,7 @@ export default function ProductGallery({ images, name, badge }) {
       </div>
 
       {many && (
-        <div className="pdp-thumbs" ref={thumbs}>
+        <div className="pdp-thumbs">
           {images.map((src, i) => (
             <button key={i} type="button" className={i === idx ? 'active' : ''} onClick={() => setIdx(i)} aria-label={`Image ${i + 1}`}>
               <img src={src} alt="" />

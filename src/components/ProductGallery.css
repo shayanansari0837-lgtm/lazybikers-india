@@ -29,8 +29,6 @@
 }
 
 /* Thumbnails: scroll sideways when there are many */
-.pdp-thumbs { overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
-.pdp-thumbs button { flex: 0 0 auto; }
 
 /* Full-screen view */
 .gal-full {
